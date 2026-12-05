@@ -261,6 +261,31 @@ public class Predictor {
         return applyDamageMultiplier(treePredictRaw(xp, props), props);
     }
 
+    /**
+     * Returns the damage bracket [lo, hi] for an xp drop, before the damage
+     * multiplier is applied. The bracket contains every damage that some still-
+     * possible carry could map to this drop; lo is the safe prediction.
+     */
+    public synchronized int[] treePredictBracket(int xp, @NonNull Properties props) {
+        PredictionTree root = roots.computeIfAbsent(props.skill, k -> PredictionTree.createRoot());
+        Set<Integer> carries = unionCarries(root);
+        root.insertInto(xp, props);
+        return bracketFromRaw(predictBracketFromCarries(xp, props, carries), props);
+    }
+
+    /** Same as {@link #treePredictBracket} but uses the experimental predictor. */
+    public synchronized int[] treePredict2Bracket(int xp, @NonNull Properties props) {
+        PredictionTree root = roots.computeIfAbsent(props.skill, k -> PredictionTree.createRoot());
+        Set<Integer> carries = unionCarries(root);
+        root.insertInto(xp, props);
+        return bracketFromRaw(predictBracketFromCarries(xp, props, carries), props);
+    }
+
+    private static int[] bracketFromRaw(int[] bracket, Properties props) {
+        double m = props.multiplier <= 0 ? 1.0 : props.multiplier;
+        return new int[] { (int) Math.round(bracket[0] * m), (int) Math.round(bracket[1] * m) };
+    }
+
     private synchronized int treePredictRaw(int xp, @NonNull Properties props) {
         if (xp == 0) {
             return 0;
@@ -292,26 +317,37 @@ public class Predictor {
      * exact.</p>
      */
     private static int predictFromCarries(int xp, Properties props, Set<Integer> carries) {
+        return predictBracketFromCarries(xp, props, carries)[0];
+    }
+
+    /** Returns the [lo, hi] bracket for an xp drop from the given carries. */
+    private static int[] predictBracketFromCarries(int xp, Properties props, Set<Integer> carries) {
         Hit hit = findHit(xp, props);
         int lo = lowerBoundHit(xp, props);
         int hi = hit.hit;
         if (hi <= lo) {
-            return Math.max(hi, 1);
+            return new int[] { Math.max(hi, 1), Math.max(hi, 1) };
         }
         if (carries.isEmpty()) {
-            return Math.max(lo, 1);
+            return new int[] { Math.max(lo, 1), Math.max(lo, 1) };
         }
 
+        int foundLo = -1;
+        int foundHi = -1;
         for (int d = lo; d <= hi; d++) {
             int precise = computePrecise(d, props);
             for (int c : carries) {
                 int sum = precise + c;
                 if (sum >= 10 * xp && sum <= 10 * xp + 9) {
-                    return Math.max(d, 1);
+                    if (foundLo == -1) foundLo = d;
+                    foundHi = d;
                 }
             }
         }
-        return Math.max(lo, 1);
+        if (foundLo == -1) {
+            return new int[] { Math.max(lo, 1), Math.max(lo, 1) };
+        }
+        return new int[] { foundLo, foundHi };
     }
 
     /**

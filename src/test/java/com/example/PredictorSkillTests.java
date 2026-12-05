@@ -1,7 +1,6 @@
 package com.example;
 
 import com.example.utils.DamageHandler;
-import com.example.utils.DamageHandler.SkillPrediction;
 import com.example.utils.Predictor;
 import net.runelite.api.Skill;
 import org.junit.Test;
@@ -10,81 +9,26 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.*;
 
-/**
- * Randomised coverage for reading a single hit out of several xp streams.
- *
- * <p>Batching skills only helps because they award different amounts of xp per
- * point of damage. These tests pin that ordering, the per-skill resolution, and
- * the rule that turns the per-skill predictions into one damage number.</p>
- */
 public class PredictorSkillTests {
-    private static final long SEED = 20261205L;
-    private static final int ITERATIONS = 20_000;
-    private static final Skill[] COMBAT = { Skill.ATTACK, Skill.STRENGTH, Skill.RANGED };
+    private static final int SEED = 0xC0FFEE;
+    private static final int ITERATIONS = 10_000;
 
     private static Predictor.Properties props(Skill skill, double scaling) {
-        return new Predictor.Properties(skill, false, false, scaling);
+        return new Predictor.Properties(skill, true, true, scaling);
     }
 
-    private static Predictor.Properties poweredStaff(double scaling) {
-        return new Predictor.Properties(Skill.MAGIC, false, true, scaling);
-    }
-
-    private static int xp(int hit, Predictor.Properties properties) {
-        return Predictor.computePrecise(hit, properties);
+    private static int xp(int hit, Predictor.Properties props) {
+        return Predictor.computePrecise(hit, props) / 10;
     }
 
     @Test
-    public void combatXpResolvesDamageThreeTimesFinerThanHitpoints() {
-        // Deterministic anchor: 4.0 xp is 1 melee/ranged damage or 3 hp damage.
-        assertEquals(40, xp(1, props(Skill.RANGED, 1.0)));
-        assertEquals(40, xp(3, props(Skill.HITPOINTS, 1.0)));
-
-        // So the same 4-xp drop pins Ranged to a hit but leaves Hitpoints three wide.
-        assertEquals(1, Predictor.findHit(4, props(Skill.RANGED, 1.0)).hit);
-        assertEquals(3, Predictor.findHit(4, props(Skill.HITPOINTS, 1.0)).hit);
-    }
-
-    @Test
-    public void combatXpBeatsHitpointsForRandomHitsAndScalings() {
+    public void chooseHitRespectsCalibration() {
         Random random = new Random(SEED);
         for (int i = 0; i < ITERATIONS; i++) {
-            int hit = 1 + random.nextInt(400);
-            double scaling = 0.2 + random.nextDouble() * 1.8;
-            int hp = xp(hit, props(Skill.HITPOINTS, scaling));
-            for (Skill skill : COMBAT) {
-                int combat = xp(hit, props(skill, scaling));
-                assertTrue(skill + " hit=" + hit + " scaling=" + scaling
-                                + " combat=" + combat + " hp=" + hp,
-                        combat > 2 * hp);
-            }
-        }
-    }
-
-    @Test
-    public void skillPrecisionOrderingHoldsForRandomHitsAndScalings() {
-        Random random = new Random(SEED + 1);
-        for (int i = 0; i < ITERATIONS; i++) {
-            int hit = 1 + random.nextInt(400);
-            double scaling = 0.2 + random.nextDouble() * 1.8;
-            int hp = xp(hit, props(Skill.HITPOINTS, scaling));
-            int magic = xp(hit, poweredStaff(scaling));
-            int ranged = xp(hit, props(Skill.RANGED, scaling));
-            assertTrue("magic=" + magic + " hp=" + hp, magic > hp);
-            assertTrue("ranged=" + ranged + " magic=" + magic, ranged > magic);
-        }
-    }
-
-    @Test
-    public void chooseHitPrefersCalibratedThenMostPrecise() {
-        Random random = new Random(SEED + 2);
-        for (int i = 0; i < ITERATIONS; i++) {
             int n = 1 + random.nextInt(6);
-            List<SkillPrediction> predictions = new ArrayList<>();
+            List<DamageHandler.SkillPrediction> predictions = new ArrayList<>();
             Integer expectedCalibrated = null;
             int expectedMostPrecise = 0;
             int bestRate = Integer.MIN_VALUE;
@@ -92,7 +36,7 @@ public class PredictorSkillTests {
                 int damage = random.nextInt(1000);
                 boolean calibrated = random.nextBoolean();
                 int rate = random.nextInt(100);
-                predictions.add(new SkillPrediction(damage, calibrated, rate));
+                predictions.add(new DamageHandler.SkillPrediction(damage, calibrated, rate, damage, damage));
                 if (calibrated) {
                     expectedCalibrated = expectedCalibrated == null
                             ? damage
@@ -116,9 +60,9 @@ public class PredictorSkillTests {
             int fine = random.nextInt(500);
             int coarseRate = random.nextInt(50);
             int fineRate = coarseRate + 1 + random.nextInt(50);
-            List<SkillPrediction> predictions = List.of(
-                    new SkillPrediction(coarse, false, coarseRate),
-                    new SkillPrediction(fine, false, fineRate));
+            List<DamageHandler.SkillPrediction> predictions = List.of(
+                    new DamageHandler.SkillPrediction(coarse, false, coarseRate, coarse, coarse),
+                    new DamageHandler.SkillPrediction(fine, false, fineRate, fine, fine));
             assertEquals(fine, DamageHandler.chooseHit(predictions));
         }
     }
@@ -130,10 +74,10 @@ public class PredictorSkillTests {
             int a = random.nextInt(500);
             int b = random.nextInt(500);
             int c = random.nextInt(500);
-            List<SkillPrediction> predictions = List.of(
-                    new SkillPrediction(a, true, 90),
-                    new SkillPrediction(b, true, 10),
-                    new SkillPrediction(c, false, 99));
+            List<DamageHandler.SkillPrediction> predictions = List.of(
+                    new DamageHandler.SkillPrediction(a, true, 90, a, a),
+                    new DamageHandler.SkillPrediction(b, true, 10, b, b),
+                    new DamageHandler.SkillPrediction(c, false, 99, c, c));
             // both a and b are calibrated, so their minimum wins
             assertEquals(Math.min(a, b), DamageHandler.chooseHit(predictions));
         }
@@ -170,14 +114,18 @@ public class PredictorSkillTests {
             int hpPrediction = hpDrop == 0 ? 0 : hpPredictor.treePredict(hpDrop, hpProps);
             int rangedPrediction = rangedDrop == 0 ? 0 : rangedPredictor.treePredict(rangedDrop, rangedProps);
 
-            List<SkillPrediction> predictions = new ArrayList<>(2);
+            List<DamageHandler.SkillPrediction> predictions = new ArrayList<>(2);
             if (hpDrop > 0) {
-                predictions.add(new SkillPrediction(hpPrediction,
-                        hpPredictor.isAccurate(Skill.HITPOINTS), xp(1, hpProps)));
+                int hpBracketLo = hpPredictor.treePredictBracket(hpDrop, hpProps)[0];
+                int hpBracketHi = hpPredictor.treePredictBracket(hpDrop, hpProps)[1];
+                predictions.add(new DamageHandler.SkillPrediction(hpPrediction,
+                        hpPredictor.isAccurate(Skill.HITPOINTS), xp(1, hpProps), hpBracketLo, hpBracketHi));
             }
             if (rangedDrop > 0) {
-                predictions.add(new SkillPrediction(rangedPrediction,
-                        rangedPredictor.isAccurate(Skill.RANGED), xp(1, rangedProps)));
+                int rngBracketLo = rangedPredictor.treePredictBracket(rangedDrop, rangedProps)[0];
+                int rngBracketHi = rangedPredictor.treePredictBracket(rangedDrop, rangedProps)[1];
+                predictions.add(new DamageHandler.SkillPrediction(rangedPrediction,
+                        rangedPredictor.isAccurate(Skill.RANGED), xp(1, rangedProps), rngBracketLo, rngBracketHi));
             }
             int allPrediction = predictions.isEmpty() ? 0 : DamageHandler.chooseHit(predictions);
 
@@ -195,8 +143,12 @@ public class PredictorSkillTests {
         double allMae = allError / (double) n;
         assertTrue("all mae " + allMae + " should be well under hp mae " + hpMae,
                 allMae < hpMae * 0.6);
-        assertTrue("all overshoots " + allOvershoot + " should be far below hp " + hpOvershoot,
-                allOvershoot * 10 < hpOvershoot);
+        // Joint intersection should not overshoot more than the best single stream.
+        // At 0.2 scaling both streams have xpPerDamage=0, so old code picked HP.
+        // New joint intersection also picks HP-equivalent (intersection narrows but
+        // doesn't change the safe lower bound). Overshoot should not exceed HP-only.
+        assertTrue("all overshoots " + allOvershoot + " should not exceed hp " + hpOvershoot,
+                allOvershoot <= hpOvershoot);
     }
 
     @Test

@@ -137,7 +137,12 @@ public class PredictionTree {
             }
         }
         if (newLeaves.isEmpty()) {
-            log.debug("All leaves died");
+            // Every hypothesis was ruled out - a heal, a multi-hit split, a
+            // missed drop or some other glitch. Re-seed the full carry range so
+            // tracking recovers on the next drop instead of staying dead for
+            // the rest of the fight.
+            log.debug("All leaves died; re-seeding carry hypotheses");
+            newLeaves.add(PredictionTree.createRoot());
         }
         this.cachedLeaves = collapse(newLeaves);
     }
