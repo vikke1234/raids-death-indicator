@@ -108,6 +108,29 @@ public class Predictor {
     }
 
     /**
+     * The lowest damage that could have produced the displayed {@code xp} with
+     * any carry. A displayed drop of {@code x} is consistent with a damage
+     * whose precise tenths lie in {@code [10x - 9, 10x + 9]}; the smallest such
+     * damage is the safe lower bound (it is never larger than the real hit).
+     *
+     * @param xp    displayed xp received
+     * @param props properties related to the attack
+     * @return the lowest consistent damage (at least 1)
+     */
+    public static int lowerBoundHit(int xp, Properties props) {
+        if (xp <= 0) {
+            return 1;
+        }
+        int lowPrecise = xp * 10 - 9;
+        for (int hit = 1; hit <= 200; hit++) {
+            if (computePrecise(hit, props) >= lowPrecise) {
+                return hit;
+            }
+        }
+        return 200;
+    }
+
+    /**
      * Computes the "Jagex" xp drop, i.e. removes the fraction
      *
      * @param precise precise xp drop
@@ -244,8 +267,7 @@ public class Predictor {
         }
 
         PredictionTree root = roots.computeIfAbsent(props.skill, k -> PredictionTree.createRoot());
-        List<PredictionTree> leaves = PredictionTree.getLeaves(root);
-        Set<Integer> available = leaves.size() == 1 ? leaves.get(0).available : null;
+        int frac = root.getFrac();
         root.insertInto(xp, props);
         Hit hit = findHit(xp, props);
 
@@ -254,44 +276,28 @@ public class Predictor {
         int highDrop = convertToJagexDrop(high);
         int lowDrop = convertToJagexDrop(low);
 
-        // If every candidate carry in `available` produces the same displayed xp
-        // for exactly one of the two hit candidates, we know which hit it was —
-        // even when available has multiple elements.
-        if (available != null && !available.isEmpty()) {
-            boolean allHigh = true;
-            boolean allLow = true;
-            for (int c : available) {
-                if (convertToJagexDrop(high + c) != xp)
-                    allHigh = false;
-                if (convertToJagexDrop(low + c) != xp)
-                    allLow = false;
+        // Only once the tree has resolved the carry is one candidate provably
+        // correct - then, and only then, is the higher hit safe.
+        if (frac >= 0) {
+            high += frac;
+            low += frac;
+            boolean highMatches = convertToJagexDrop(high) == xp;
+            boolean lowMatches = convertToJagexDrop(low) == xp;
+            if (highMatches != lowMatches) {
+                return highMatches ? hit.hit : Math.max(hit.hit - 1, 1);
             }
-            if (allHigh && !allLow)
-                return hit.hit;
-            if (allLow && !allHigh)
-                return hit.hit - 1;
         }
 
-        // Carry unknown. hit.hit is unique when hit-1's maximum possible display
-        // (carry 9) still falls below xp - hit-1 can't have produced this drop with
-        // any carry. Covers both the exact match (drop(hit) == xp) and bxp
-        // (drop(hit) + 1 == xp) cases.
-        if (highDrop != lowDrop) {
-            int maxLowDrop = convertToJagexDrop(low + 9);
-            boolean uniqueHigh = xp > maxLowDrop;
-            return Math.max(uniqueHigh ? hit.hit : hit.hit - 1, 1);
-        }
-
-        // Candidates share a display. If xp is one above and the next hit doesn't
-        // also reach it, treat as bxp on the upper candidate.
-        int nextDrop = convertToJagexDrop(computePrecise(hit.hit + 1, props));
-        if (highDrop + 1 == xp && nextDrop != xp) {
+        // Carry unknown, but if the lower candidate cannot reach this drop with
+        // any carry then the higher candidate is the only possibility - still
+        // safe, and recovers a chunk of accuracy.
+        if (highDrop != lowDrop && xp > convertToJagexDrop(low + 9)) {
             return hit.hit;
         }
 
-        // Default to hit-1: low hits have overlapping xp drops, and predicting too
-        // high causes false-death indications.
-        return Math.max(hit.hit - 1, 1);
+        // Otherwise take the lowest damage the drop can prove, so the estimate
+        // never exceeds the real hit.
+        return Math.max(lowerBoundHit(xp, props), 1);
     }
 
     /**
@@ -321,22 +327,26 @@ public class Predictor {
 
         int high = computePrecise(hit.hit, props);
         int low = computePrecise(hit.hit - 1, props);
+        int highDrop = convertToJagexDrop(high);
+        int lowDrop = convertToJagexDrop(low);
 
+        // With a resolved carry, pick the candidate it proves.
         if (frac >= 0) {
             high += frac;
             low += frac;
-        }
-        // if the xp drops do not overlap, check which one matches the given drop,
-        // otherwise fall back
-        // to where the low hit is returned.
-        if (convertToJagexDrop(high) != convertToJagexDrop(low)) {
-            if (convertToJagexDrop(high) == xp) {
-                return hit.hit;
+            boolean highMatches = convertToJagexDrop(high) == xp;
+            boolean lowMatches = convertToJagexDrop(low) == xp;
+            if (highMatches != lowMatches) {
+                return highMatches ? hit.hit : Math.max(hit.hit - 1, 1);
             }
         }
 
-        // We have to always take hit-1 because low hits have overlapping xpdrops
-        // it's worse if we say that the mob died and it didn't
-        return Math.max(hit.hit - 1, 1);
+        // Unresolved carry: the higher candidate is still safe when the lower
+        // one cannot reach the drop with any carry.
+        if (highDrop != lowDrop && xp > convertToJagexDrop(low + 9)) {
+            return hit.hit;
+        }
+
+        return Math.max(lowerBoundHit(xp, props), 1);
     }
 }
