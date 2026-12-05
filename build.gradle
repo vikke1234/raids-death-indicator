@@ -113,7 +113,6 @@ task runClient(type: JavaExec) {
 	mainClass = 'com.example.ExamplePluginTest'
 	classpath = sourceSets.test.runtimeClasspath
 	jvmArgs '-ea'
-	jvmArgs '-XX:+AllowEnhancedClassRedefinition'
 	jvmArgs "-javaagent:${rootProject.file('tools/hotswap-agent.jar')}"
 	// Let HotSwapAgent's JdkPlugin flush the java.beans cache after a reload (silences module-access errors).
 	jvmArgs '--add-opens', 'java.desktop/com.sun.beans.introspect=ALL-UNNAMED'
@@ -133,7 +132,10 @@ task runClient(type: JavaExec) {
 			: null
 	if (dcevmJava != null) {
 		executable = dcevmJava.absolutePath
+		// DCEVM-only flag; a stock JDK refuses to start with it.
+		jvmArgs '-XX:+AllowEnhancedClassRedefinition'
 	} else {
+		logger.lifecycle('DCEVM not found under build/trava-jdk-11; running on the configured toolchain without enhanced hot-reload.')
 		javaLauncher = javaToolchains.launcherFor(java.toolchain)
 	}
 }
