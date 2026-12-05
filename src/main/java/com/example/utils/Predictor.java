@@ -267,37 +267,51 @@ public class Predictor {
         }
 
         PredictionTree root = roots.computeIfAbsent(props.skill, k -> PredictionTree.createRoot());
-        int frac = root.getFrac();
+        Set<Integer> carries = unionCarries(root);
         root.insertInto(xp, props);
+        return predictFromCarries(xp, props, carries);
+    }
+
+    /** The union of every surviving leaf's possible carries. */
+    private static Set<Integer> unionCarries(PredictionTree root) {
+        Set<Integer> carries = new HashSet<>();
+        for (PredictionTree leaf : PredictionTree.getLeaves(root)) {
+            carries.addAll(leaf.available);
+        }
+        return carries;
+    }
+
+    /**
+     * Picks a damage consistent with the drop and the tree's surviving carries.
+     *
+     * <p>Every damage in the bracket is only confirmed by a still-possible
+     * carry; because {@link PredictionTree} now retains all branches, the union
+     * of the leaves' carries is a superset of the real carry. The <em>lowest</em>
+     * damage any possible carry can map to the drop is returned: it can never
+     * exceed the real hit, and when only one damage survives the carries it is
+     * exact.</p>
+     */
+    private static int predictFromCarries(int xp, Properties props, Set<Integer> carries) {
         Hit hit = findHit(xp, props);
+        int lo = lowerBoundHit(xp, props);
+        int hi = hit.hit;
+        if (hi <= lo) {
+            return Math.max(hi, 1);
+        }
+        if (carries.isEmpty()) {
+            return Math.max(lo, 1);
+        }
 
-        int high = computePrecise(hit.hit, props);
-        int low = computePrecise(hit.hit - 1, props);
-        int highDrop = convertToJagexDrop(high);
-        int lowDrop = convertToJagexDrop(low);
-
-        // Only once the tree has resolved the carry is one candidate provably
-        // correct - then, and only then, is the higher hit safe.
-        if (frac >= 0) {
-            high += frac;
-            low += frac;
-            boolean highMatches = convertToJagexDrop(high) == xp;
-            boolean lowMatches = convertToJagexDrop(low) == xp;
-            if (highMatches != lowMatches) {
-                return highMatches ? hit.hit : Math.max(hit.hit - 1, 1);
+        for (int d = lo; d <= hi; d++) {
+            int precise = computePrecise(d, props);
+            for (int c : carries) {
+                int sum = precise + c;
+                if (sum >= 10 * xp && sum <= 10 * xp + 9) {
+                    return Math.max(d, 1);
+                }
             }
         }
-
-        // Carry unknown, but if the lower candidate cannot reach this drop with
-        // any carry then the higher candidate is the only possibility - still
-        // safe, and recovers a chunk of accuracy.
-        if (highDrop != lowDrop && xp > convertToJagexDrop(low + 9)) {
-            return hit.hit;
-        }
-
-        // Otherwise take the lowest damage the drop can prove, so the estimate
-        // never exceeds the real hit.
-        return Math.max(lowerBoundHit(xp, props), 1);
+        return Math.max(lo, 1);
     }
 
     /**
@@ -316,37 +330,9 @@ public class Predictor {
             return 0;
         }
 
-        if (!roots.containsKey(props.skill)) {
-            roots.put(props.skill, PredictionTree.createRoot());
-        }
-
-        PredictionTree root = roots.get(props.skill);
-        int frac = root.getFrac();
+        PredictionTree root = roots.computeIfAbsent(props.skill, k -> PredictionTree.createRoot());
+        Set<Integer> carries = unionCarries(root);
         root.insertInto(xp, props);
-        Hit hit = findHit(xp, props);
-
-        int high = computePrecise(hit.hit, props);
-        int low = computePrecise(hit.hit - 1, props);
-        int highDrop = convertToJagexDrop(high);
-        int lowDrop = convertToJagexDrop(low);
-
-        // With a resolved carry, pick the candidate it proves.
-        if (frac >= 0) {
-            high += frac;
-            low += frac;
-            boolean highMatches = convertToJagexDrop(high) == xp;
-            boolean lowMatches = convertToJagexDrop(low) == xp;
-            if (highMatches != lowMatches) {
-                return highMatches ? hit.hit : Math.max(hit.hit - 1, 1);
-            }
-        }
-
-        // Unresolved carry: the higher candidate is still safe when the lower
-        // one cannot reach the drop with any carry.
-        if (highDrop != lowDrop && xp > convertToJagexDrop(low + 9)) {
-            return hit.hit;
-        }
-
-        return Math.max(lowerBoundHit(xp, props), 1);
+        return predictFromCarries(xp, props, carries);
     }
 }

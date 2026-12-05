@@ -1,5 +1,6 @@
 package com.example;
 
+import com.example.utils.PredictionTree;
 import com.example.utils.Predictor;
 import net.runelite.api.Skill;
 import org.junit.Test;
@@ -276,6 +277,38 @@ public class PredictorTests {
                     total, scaling, exactPct, underPct, overPct);
 
             assertEquals("over-prediction at scaling " + scaling, 0, over);
+        }
+    }
+
+    @Test
+    public void carrySurvivesAtEveryScaling() {
+        // The predictor trusts the tree's carry set to tell whether a damage is
+        // confirmed; that is only sound if the tree never drops the real carry.
+        // Regression guard for the old two-branch insertInto, which lost it at
+        // low scaling (13% of steps at 0.2).
+        for (double scaling : new double[] { 0.2, 0.22, 0.5, 1.0, 2.0 }) {
+            Predictor.Properties props = new Predictor.Properties(Skill.RANGED, true, true, scaling);
+            Random rng = new Random(1);
+            for (int session = 0; session < 100; session++) {
+                PredictionTree root = PredictionTree.createRoot();
+                int carry = rng.nextInt(10);
+                for (int i = 0; i < 40; i++) {
+                    int hit = 1 + rng.nextInt(60);
+                    int precise = Predictor.computePrecise(hit, props);
+                    boolean wrapped = (carry + precise % 10) >= 10;
+                    int shown = (precise + (wrapped ? 10 : 0)) / 10;
+                    if (shown == 0) {
+                        continue;
+                    }
+                    carry = (carry + precise) % 10;
+                    root.insertInto(shown, props);
+                    final int expected = carry;
+                    boolean present = PredictionTree.getLeaves(root).stream()
+                            .anyMatch(leaf -> leaf.available.contains(expected));
+                    assertTrue("carry " + expected + " dropped at scaling " + scaling,
+                            present);
+                }
+            }
         }
     }
 

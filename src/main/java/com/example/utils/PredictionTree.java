@@ -85,28 +85,6 @@ public class PredictionTree {
         return leaf.available.stream().findFirst().get();
     }
 
-    private PredictionTree createBxp(Set<Integer> avail, int preciseXp) {
-        final int frac = preciseXp % 10;
-        Set<Integer> newAvail = avail.stream().filter(n -> n + frac >= 10).map(n -> (n + frac) % 10).collect(Collectors.toSet());
-        if (newAvail.isEmpty()) {
-            return null;
-        }
-        PredictionTree node = new PredictionTree();
-        node.available = newAvail;
-        return node;
-    }
-
-    private PredictionTree createNoBxp(Set<Integer> avail, int preciseXp) {
-        final int frac = preciseXp % 10;
-        Set<Integer> newAvail = avail.stream().filter(n -> n + frac < 10).map(n -> (n + frac) % 10).collect(Collectors.toSet());
-        if (newAvail.isEmpty()) {
-            return null;
-        }
-        PredictionTree node = new PredictionTree();
-        node.available = newAvail;
-        return node;
-    }
-
     public void insertInto(int xp, Predictor.Properties properties) {
         if (xp == 0) {
             return;
@@ -128,72 +106,53 @@ public class PredictionTree {
             log.debug("Leaves are empty");
         }
 
+        // The set of damages that could have produced this displayed drop. A
+        // drop only pins one damage when a single point of damage moves the
+        // precise xp by >= 10 tenths; at low scaling it brackets several, and
+        // the old code (which only tried hit.hit and hit.hit - 1) silently
+        // discarded the rest, losing the true carry.
+        int loHit = Predictor.lowerBoundHit(xp, properties);
+
         List<PredictionTree> newLeaves = new ArrayList<>();
         for (PredictionTree leaf : leaves) {
             Set<Integer> avail = leaf.available;
             assert (!avail.isEmpty()); // should never be empty, something is wrong
-            int phigh = Predictor.computePrecise(hit.hit, properties);
-            int plow = Predictor.computePrecise(hit.hit - 1, properties);
-            int high = phigh / 10;
-            int low = plow / 10;
 
-            if (avail.size() == 1) {
-                // When we get to this situation, say we have a 9 here and then
-                // we receive a 20 xp drop. This can be either a 19.2 or a 20.6.
-                // But now we have what we believe is the fraction, so we check;
-                // lets say that the fraction is 9.
-                // 20.6 + 9 = 21, we go over the drop so it has to be 19.2
-                int precise = Predictor.computePrecise(hit.hit, properties);
-                boolean correct = (getFrac(leaf) + precise) / 10 == xp;
-                if (!correct) {
-                    precise = Predictor.computePrecise(hit.hit - 1, properties);
+            for (int d = loHit; d <= hit.hit; d++) {
+                int precise = Predictor.computePrecise(d, properties);
+                Set<Integer> next = new HashSet<>();
+                for (int c : avail) {
+                    int sum = precise + c;
+                    // Displayed xp is (precise + carry) / 10.
+                    if (sum >= 10 * xp && sum <= 10 * xp + 9) {
+                        next.add(sum - 10 * xp);
+                    }
                 }
-
-                if ((precise + getFrac(leaf)) / 10 != xp) {
-                    leaf.dead = true;
-                    Trace.predictor("  -> leaf dead (frac={} couldn't reconcile drop)", getFrac(leaf));
+                if (next.isEmpty()) {
                     continue;
                 }
-                final int finalFrac = precise % 10;
-                leaf.available = avail.stream()
-                        .map(n -> (n + finalFrac) % 10)
-                        .collect(Collectors.toSet());
-
-                Trace.predictor("  -> resolved frac, leaf now {}", leaf);
-                newLeaves.add(leaf);
-                continue;
-            }
-
-            // branch on the higher hit
-            if (high == xp) {
-                leaf.nobxp = createNoBxp(avail, phigh);
-                Trace.predictor("  -> nobxp high ({}xp) {}", phigh / 10d, leaf.nobxp);
-            } else if (high + 1 == xp) {
-                leaf.bxp = createBxp(avail, phigh);
-                Trace.predictor("  -> bxp high ({}xp) {}", phigh / 10d, leaf.bxp);
-            }
-
-            // branch on the lower hit
-            if (low == xp) {
-                leaf.nobxp = createNoBxp(avail, plow);
-                Trace.predictor("  -> nobxp low ({}xp) {}", plow / 10d, leaf.nobxp);
-            } else if (low != 0 && low + 1 == xp) {
-                leaf.bxp = createBxp(avail, plow);
-                Trace.predictor("  -> bxp low ({}xp) {}", plow / 10d, leaf.bxp);
-            }
-            leaf.dead = leaf.bxp == null && leaf.nobxp == null;
-            if (leaf.dead) {
-                Trace.predictor("  -> leaf dead (no branch reconciled)");
-            } else {
-                if (leaf.nobxp != null) {
-                    newLeaves.add(leaf.nobxp);
-                }
-                if (leaf.bxp != null) {
-                    newLeaves.add(leaf.bxp);
-                }
+                PredictionTree branch = new PredictionTree();
+                branch.available = next;
+                addBranch(newLeaves, branch);
             }
         }
+        if (newLeaves.isEmpty()) {
+            log.debug("All leaves died");
+        }
         this.cachedLeaves = collapse(newLeaves);
+    }
+
+    /** Adds a branch unless an identical carry-set branch is already present. */
+    private static void addBranch(List<PredictionTree> branches, PredictionTree branch) {
+        if (branch == null) {
+            return;
+        }
+        for (PredictionTree existing : branches) {
+            if (existing.available.equals(branch.available)) {
+                return;
+            }
+        }
+        branches.add(branch);
     }
 
     /**
