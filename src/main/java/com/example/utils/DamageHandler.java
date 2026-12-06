@@ -54,8 +54,10 @@ public class DamageHandler {
      */
     private Map<Skill, Integer> previousXps;
 
+    // TOOD: magic, problem is that spell casts during attacks can increase
+    // magic xp gained so it skews the damage dealt
     private final Set<Skill> validSkills = Set.of(
-            Skill.HITPOINTS, Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED, Skill.MAGIC);
+            Skill.HITPOINTS, Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED);
 
     /**
      * Xp received during the current tick, summed per skill. It is processed in
@@ -73,6 +75,7 @@ public class DamageHandler {
             ItemID.SANGUINESTI_STAFF,
             ItemID.SANGUINESTI_STAFF_OR,
             ItemID.TUMEKENS_SHADOW,
+            ItemID.ZORYAS_TOME,
             ItemID.DEADMAN_BLIGHTED_TUMEKENS_SHADOW,
             ItemID.VOIDWAKER));
     private static final Set<Integer> CHINCHOMPAS = Set.of(
