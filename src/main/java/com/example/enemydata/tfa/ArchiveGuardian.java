@@ -30,10 +30,6 @@ public class ArchiveGuardian extends TfaEnemy {
     private static final int SHIELD_DAMAGE_PERCENT = 40;
     private static final int TRUE_DAMAGE_PERCENT = 15;
 
-    // OSRS wiki: Archive Guardian HP by team size.
-    private static final int[] FLYING_HP = { 550, 550, 800, 1030, 1260, 1490, 1720, 1950 };
-    private static final int[] GROUNDED_HP = { 1100, 1100, 1600, 2060, 2520, 2980, 3440, 3910 };
-
     private boolean shielded;
     private boolean phase2;
     private boolean shieldBreakPending;
@@ -73,6 +69,7 @@ public class ArchiveGuardian extends TfaEnemy {
         return id == NpcID.TFA_GUARDIAN_START || id == NpcID.TFA_GUARDIAN_DEAD;
     }
 
+    @Override
     public void syncFromClient(Client client) {
         loadMaxHealth(client);
         shieldHealth = shieldMax;
@@ -227,20 +224,8 @@ public class ArchiveGuardian extends TfaEnemy {
 
     private void loadMaxHealth(Client client) {
         int partySize = getPartySize(client);
-        shieldMax = FLYING_HP[partySize - 1];
-        trueMaxHealth = GROUNDED_HP[partySize - 1];
-    }
-
-    private static int getPartySize(Client client) {
-        int size = 1;
-        for (int i = 1; i < 8; i++) {
-            // 1-27 = health, 30 = dead, 31 = not in the room.
-            int value = client.getVarbitValue(VarbitID.TFA_CLIENT_P0 + i);
-            if (value >= 1 && value <= 30) {
-                size++;
-            }
-        }
-        return Math.max(1, Math.min(8, size));
+        shieldMax = scaleHealth(550, partySize);
+        trueMaxHealth = scaleHealth(1100, partySize);
     }
 
     private void enterFlying(Client client, boolean freshEncounter) {

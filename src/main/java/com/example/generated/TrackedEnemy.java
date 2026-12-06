@@ -23,10 +23,12 @@ public enum TrackedEnemy {
     ELIDINIS_WARDEN("elidinis_warden", "Elidini's Warden", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, true, new int[]{11753, 11754}),
     ELIDINIS_WARDEN761("elidinis_warden761", "Elidini's Warden (Phase 3)", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, true, new int[]{11761}),
     GREAT_MUTTADILE("great_muttadile", "Great Muttadile", Raid.COX, TrackingMode.HIGHLIGHT, false, new int[]{7561, 7563}),
+    INERT_GUARDIAN("inert_guardian", "Inert Guardian", Raid.TFA, TrackingMode.HIGHLIGHT_AND_HIDE, false, new int[]{16661, 16662}),
     KEPHRI("kephri", "Kephri", Raid.TOA, TrackingMode.HIGHLIGHT, true, new int[]{11719}),
     KEPHRI721("kephri721", "Kephri (Enrage)", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, true, new int[]{11721}),
     LIZARDMAN_SHAMAN("lizardman_shaman", "Lizardman Shaman", Raid.COX, TrackingMode.HIGHLIGHT, false, new int[]{7573, 7574}),
     MAGE("mage", "Mage", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, false, new int[]{11711, 11714}),
+    MOIA("moia", "Moia", Raid.TFA, TrackingMode.HIGHLIGHT, false, new int[]{16667}),
     NIGHTMARE_HUSK_MAGE("nightmare_husk_mage", "Nightmare Husk (Mage)", Raid.MISC, TrackingMode.HIGHLIGHT, false, new int[]{9454}),
     NIGHTMARE_HUSK_RANGED("nightmare_husk_ranged", "Nightmare Husk (Ranged)", Raid.MISC, TrackingMode.HIGHLIGHT, false, new int[]{9455}),
     NIGHTMARE_PARASITE("nightmare_parasite", "Nightmare Parasite", Raid.MISC, TrackingMode.HIGHLIGHT, false, new int[]{9453, 9452}),
@@ -90,10 +92,12 @@ public enum TrackedEnemy {
             case ELIDINIS_WARDEN: return config.enemyElidinisWardenMode();
             case ELIDINIS_WARDEN761: return config.enemyElidinisWarden761Mode();
             case GREAT_MUTTADILE: return config.enemyGreatMuttadileMode();
+            case INERT_GUARDIAN: return config.enemyInertGuardianMode();
             case KEPHRI: return config.enemyKephriMode();
             case KEPHRI721: return config.enemyKephri721Mode();
             case LIZARDMAN_SHAMAN: return config.enemyLizardmanShamanMode();
             case MAGE: return config.enemyMageMode();
+            case MOIA: return config.enemyMoiaMode();
             case NIGHTMARE_HUSK_MAGE: return config.enemyNightmareHuskMageMode();
             case NIGHTMARE_HUSK_RANGED: return config.enemyNightmareHuskRangedMode();
             case NIGHTMARE_PARASITE: return config.enemyNightmareParasiteMode();
@@ -137,10 +141,12 @@ public enum TrackedEnemy {
             case ELIDINIS_WARDEN: return new com.example.enemydata.toa.wardens.ElidinisWarden(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case ELIDINIS_WARDEN761: return new com.example.enemydata.toa.wardens.ElidinisWarden761(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case GREAT_MUTTADILE: return new com.example.enemydata.cox.GreatMuttadile(npc, ctx.isCm, ctx.partySize, ctx.maxCombat, ctx.maxHp, ctx.raidTick);
+            case INERT_GUARDIAN: return new com.example.enemydata.tfa.InertGuardian(npc);
             case KEPHRI: return new com.example.enemydata.toa.scabaras.Kephri(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case KEPHRI721: return new com.example.enemydata.toa.scabaras.Kephri721(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case LIZARDMAN_SHAMAN: return new com.example.enemydata.cox.LizardmanShaman(npc, ctx.isCm, ctx.partySize, ctx.maxCombat, ctx.maxHp, ctx.raidTick);
             case MAGE: return new com.example.enemydata.toa.ampken.Mage(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
+            case MOIA: return new com.example.enemydata.tfa.Moia(npc);
             case NIGHTMARE_HUSK_MAGE: return new com.example.enemydata.misc.nightmare.NightmareHuskMage(npc);
             case NIGHTMARE_HUSK_RANGED: return new com.example.enemydata.misc.nightmare.NightmareHuskRanged(npc);
             case NIGHTMARE_PARASITE: return new com.example.enemydata.misc.nightmare.NightmareParasite(npc);

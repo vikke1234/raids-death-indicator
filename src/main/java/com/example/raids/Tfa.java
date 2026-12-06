@@ -66,17 +66,11 @@ public class Tfa {
         if (enemy == null) {
             return;
         }
-        if (enemy instanceof ArchiveGuardian) {
-            ((ArchiveGuardian) enemy).syncFromClient(client);
-        }
+        enemy.syncFromClient(client);
         enemy.setClient(client);
         activeEnemies.put(idx, enemy);
     }
 
-    /**
-     * Wall guardians do not die — they change to their destroyed composition.
-     * The boss also changes id between its shielded and unshielded states.
-     */
     @Subscribe
     protected void onNpcChanged(NpcChanged event) {
         if (!isAtTfa()) {
@@ -87,6 +81,18 @@ public class Tfa {
         int newId = npc.getId();
         var activeEnemies = damageHandler.getActiveEnemies();
 
+        // Phase transitions for the Archive Guardian.
+        Enemy enemy = activeEnemies.get(npc.getIndex());
+        if (enemy instanceof ArchiveGuardian) {
+            ((ArchiveGuardian) enemy).onNpcChanged(oldId, newId, client);
+        } else if (enemy instanceof InertGuardian
+                && oldId == InertGuardian.INACTIVE && newId == InertGuardian.ACTIVE) {
+            // The party varbits are only populated once the encounter starts, so
+            // re-apply the team-size scaling when the guardian powers on.
+            ((InertGuardian) enemy).syncFromClient(client);
+        }
+
+        // TFA-specific side effect: destroying an inert guardian damages the boss.
         if (InertGuardian.wasDestroyed(oldId, newId)) {
             ArchiveGuardian guardian = activeEnemies.values().stream()
                     .filter(ArchiveGuardian.class::isInstance)
@@ -95,14 +101,6 @@ public class Tfa {
                     .orElse(null);
             if (guardian != null) {
                 guardian.onInertGuardianDestroyed();
-            }
-            return;
-        }
-
-        if (ArchiveGuardian.isGuardian(oldId) && ArchiveGuardian.isGuardian(newId) && oldId != newId) {
-            Enemy enemy = activeEnemies.get(npc.getIndex());
-            if (enemy instanceof ArchiveGuardian) {
-                ((ArchiveGuardian) enemy).onNpcChanged(oldId, newId, client);
             }
         }
     }

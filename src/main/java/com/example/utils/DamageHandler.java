@@ -371,4 +371,28 @@ public class DamageHandler {
             }
         }
     }
+
+    /**
+     * Some enemies signal death by changing NPC id rather than despawning.
+     * When that happens, apply the same hide/remove logic as a normal death.
+     */
+    @Subscribe
+    public void onNpcChanged(NpcChanged event) {
+        NPC npc = event.getNpc();
+        Enemy enemy = activeEnemies.get(npc.getIndex());
+        if (enemy == null) {
+            return;
+        }
+
+        int oldId = event.getOld().getId();
+        int newId = npc.getId();
+        if (enemy.isNpcChangeDeath(oldId, newId)) {
+            NPC liveNpc = enemy.getNpc();
+            if (enemy.isHideOnDeath() && liveNpc != null
+                    && enemyTrackingConfig.shouldHide(liveNpc.getId())) {
+                clientThread.invoke(() -> liveNpc.setDead(true));
+            }
+            activeEnemies.remove(npc.getIndex());
+        }
+    }
 }

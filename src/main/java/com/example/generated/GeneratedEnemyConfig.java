@@ -194,6 +194,16 @@ public interface GeneratedEnemyConfig extends AkkhaPredictorConfig {
     }
 
     @ConfigItem(
+            keyName = "enemy.inert_guardian",
+            name = "Inert Guardian",
+            description = "How Inert Guardian is tracked.",
+            section = enemySectionTfa
+    )
+    default TrackingMode enemyInertGuardianMode() {
+        return TrackingMode.HIGHLIGHT_AND_HIDE;
+    }
+
+    @ConfigItem(
             keyName = "enemy.kephri",
             name = "Kephri",
             description = "How Kephri is tracked.",
@@ -231,6 +241,16 @@ public interface GeneratedEnemyConfig extends AkkhaPredictorConfig {
     )
     default TrackingMode enemyMageMode() {
         return TrackingMode.HIGHLIGHT_AND_HIDE;
+    }
+
+    @ConfigItem(
+            keyName = "enemy.moia",
+            name = "Moia",
+            description = "How Moia is tracked.",
+            section = enemySectionTfa
+    )
+    default TrackingMode enemyMoiaMode() {
+        return TrackingMode.HIGHLIGHT;
     }
 
     @ConfigItem(

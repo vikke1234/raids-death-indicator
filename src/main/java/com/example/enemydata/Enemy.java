@@ -84,6 +84,14 @@ public abstract class Enemy implements IEnemy {
         this.regenCycle = 0;
     }
 
+    /**
+     * Re-derives client-owned state (for example team-size hitpoint scaling)
+     * once the enemy has spawned. Invoked with the local client right after
+     * construction; no-op by default.
+     */
+    public void syncFromClient(Client client) {
+    }
+
     public synchronized void setCurrentHealth(int hp) {
         if (hp >= 0) {
             currentHealth = hp;
@@ -112,6 +120,15 @@ public abstract class Enemy implements IEnemy {
         // standing prediction.
         shouldDraw = false;
         return currentHealth;
+    }
+
+    /**
+     * Returns true if this NPC changing from {@code oldId} to {@code newId}
+     * represents the enemy dying (as opposed to a harmless phase transition).
+     * Subclasses whose NPC uses an id-change to signal death should override.
+     */
+    public synchronized boolean isNpcChangeDeath(int oldId, int newId) {
+        return false;
     }
 
     /**
