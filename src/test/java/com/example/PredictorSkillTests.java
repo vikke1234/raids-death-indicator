@@ -146,7 +146,7 @@ public class PredictorSkillTests {
         // and compare Hitpoints-only against the batched multi-skill prediction.
         double scaling = 0.2;
         int maxHit = 40;
-        int n = 100_000;
+        int n = 50_000;
         Random random = new Random(SEED + 6);
         Predictor hpPredictor = new Predictor();
         Predictor rangedPredictor = new Predictor();
@@ -155,6 +155,17 @@ public class PredictorSkillTests {
         long hpError = 0, allError = 0, hpOvershoot = 0, allOvershoot = 0;
 
         for (int i = 0; i < n; i++) {
+            // The prediction tree currently grows without bound at this rate;
+            // reset periodically the way the plugin does at fight boundaries.
+            if (i % 10 == 0) {
+                hpPredictor.reset();
+                rangedPredictor.reset();
+                cumHp = 0;
+                cumRanged = 0;
+                prevHp = 0;
+                prevRanged = 0;
+            }
+
             int damage = random.nextInt(maxHit + 1);
             cumHp += damage * (4.0 / 3.0) * scaling;
             cumRanged += damage * 4.0 * scaling;

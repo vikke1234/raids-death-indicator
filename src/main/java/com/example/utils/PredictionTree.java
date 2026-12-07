@@ -37,22 +37,6 @@ public class PredictionTree {
      */
     public boolean dead = false;
 
-    /**
-     * Live leaves of this node, maintained by {@link #insertInto}. Walking the
-     * whole tree on every drop is O(nodes) and, because old hypotheses were kept
-     * around, that became quadratic over a fight. The root caches its leaves
-     * instead.
-     */
-    private List<PredictionTree> cachedLeaves;
-
-    /**
-     * Upper bound on the number of live hypothesis leaves. The carry is a single
-     * value, so almost every leaf is redundant; without a bound the tree doubles
-     * on every drop whenever the xp moves the fraction only a little (e.g. a
-     * 1/5-rate enemy), which grows without limit.
-     */
-    private static final int MAX_LEAVES = 64;
-
     public PredictionTree() { }
 
     public static PredictionTree createRoot() {
@@ -128,7 +112,7 @@ public class PredictionTree {
             log.debug("Leaves are empty");
         }
 
-        List<PredictionTree> newLeaves = new ArrayList<>();
+        int precise;
         for (PredictionTree leaf : leaves) {
             Set<Integer> avail = leaf.available;
             assert (!avail.isEmpty()); // should never be empty, something is wrong
@@ -143,7 +127,7 @@ public class PredictionTree {
                 // But now we have what we believe is the fraction, so we check;
                 // lets say that the fraction is 9.
                 // 20.6 + 9 = 21, we go over the drop so it has to be 19.2
-                int precise = Predictor.computePrecise(hit.hit, properties);
+                precise = Predictor.computePrecise(hit.hit, properties);
                 boolean correct = (getFrac(leaf) + precise) / 10 == xp;
                 if (!correct) {
                     precise = Predictor.computePrecise(hit.hit - 1, properties);
@@ -160,7 +144,6 @@ public class PredictionTree {
                         .collect(Collectors.toSet());
 
                 Trace.predictor("  -> resolved frac, leaf now {}", leaf);
-                newLeaves.add(leaf);
                 continue;
             }
 
@@ -184,49 +167,8 @@ public class PredictionTree {
             leaf.dead = leaf.bxp == null && leaf.nobxp == null;
             if (leaf.dead) {
                 Trace.predictor("  -> leaf dead (no branch reconciled)");
-            } else {
-                if (leaf.nobxp != null) {
-                    newLeaves.add(leaf.nobxp);
-                }
-                if (leaf.bxp != null) {
-                    newLeaves.add(leaf.bxp);
-                }
             }
         }
-        this.cachedLeaves = collapse(newLeaves);
-    }
-
-    /**
-     * Bounds the tree after a drop. Leaves that track the same set of possible
-     * xp fractions are indistinguishable, so duplicates are collapsed; if there
-     * are still too many, the least resolved leaves are dropped. This keeps the
-     * tree bounded without changing the most-likely hypothesis.
-     */
-    private List<PredictionTree> collapse(List<PredictionTree> leaves) {
-        Set<Set<Integer>> seen = new HashSet<>();
-        List<PredictionTree> distinct = new ArrayList<>(leaves.size());
-        for (PredictionTree leaf : leaves) {
-            if (seen.add(leaf.available)) {
-                distinct.add(leaf);
-            } else {
-                leaf.dead = true;
-            }
-        }
-
-        if (distinct.size() > MAX_LEAVES) {
-            distinct.sort(Comparator.comparingInt(leaf -> leaf.available.size()));
-            for (int i = MAX_LEAVES; i < distinct.size(); i++) {
-                distinct.get(i).dead = true;
-            }
-            distinct = new ArrayList<>(distinct.subList(0, MAX_LEAVES));
-        }
-
-        // The leaf list is the entire state. Detach the root from the tree that
-        // produced it so the discarded hypotheses are not retained; otherwise
-        // the node count still grows without bound and the tree eats the heap.
-        this.nobxp = null;
-        this.bxp = null;
-        return distinct;
     }
 
 
@@ -236,9 +178,6 @@ public class PredictionTree {
      * @return List of leaves
      */
     public static List<PredictionTree> getLeaves(PredictionTree tree) {
-        if (tree.cachedLeaves != null) {
-            return tree.cachedLeaves;
-        }
         List<PredictionTree> nodes = new ArrayList<>();
         Deque<PredictionTree> stack = new ArrayDeque<>();
         stack.push(tree);
