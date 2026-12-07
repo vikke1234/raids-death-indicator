@@ -54,18 +54,7 @@ public class DamageHandler {
      */
     private Map<Skill, Integer> previousXps;
 
-    // TOOD: magic, problem is that spell casts during attacks can increase
-    // magic xp gained so it skews the damage dealt
-    private final Set<Skill> validSkills = Set.of(
-            Skill.HITPOINTS, Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED);
-
-    /**
-     * Xp received during the current tick, summed per skill. It is processed in
-     * {@link #onGameTick(GameTick)} so the whole tick's xp drives the
-     * prediction, sharing the fractional-xp carry across the drops instead of
-     * treating each floored drop as an independent measurement.
-     */
-    private final Map<Skill, Integer> pendingXp = new EnumMap<>(Skill.class);
+    private final Set<Skill> validSkills = Set.of(Skill.HITPOINTS);
 
     private static final Set<Integer> POWERED_STAVES = new HashSet<>(Arrays.asList(
             ItemID.TOTS_CHARGED, // Trident of the seas (full)
@@ -139,15 +128,25 @@ public class DamageHandler {
     }
 
     /**
-     * Turns one tick's xp drops for a single target into a damage prediction.
+     * Processes the xp drop and turns it into how much damage it did. Not entirely accurate due to fractional XP.
+     * Rounds down so that in case it does get fractional it should not give false positives.
      *
-     * <p>Every skill that reported xp for the hit - typically Hitpoints plus the
-     * trained combat skill (Ranged/Attack/Strength/Magic) - is fed through its
-     * own prediction tree. A calibrated tree is trusted outright; otherwise the
-     * lowest prediction is used so we never claim more damage than the xp can
-     * prove.</p>
+     * @param skill Skill that xp was received in.
+     * @param xp    Amount of XP that was received.
      */
-    private void processXpBatch(Map<Skill, Integer> drops, NPC npc, int weapon, int attackStyle) {
+    private void processXpDrop(Skill skill, int xp) {
+        if (!validSkills.contains(skill)) {
+            return;
+        }
+
+        Player player = Objects.requireNonNull(client.getLocalPlayer());
+        Actor entity = player.getInteracting();
+        if (!(entity instanceof NPC)) {
+            return;
+        }
+
+        PlayerComposition playerComposition = player.getPlayerComposition();
+        NPC npc = (NPC) entity;
         int id = npc.getId();
 
         if (Enemy.blacklist.contains(id)) {
@@ -157,8 +156,10 @@ public class DamageHandler {
             return;
         }
 
-        Enemy enemy = activeEnemies.get(npc.getIndex());
-        if (enemy == null) {
+        Enemy enemy;
+        if (activeEnemies.containsKey(npc.getIndex())) {
+            enemy = activeEnemies.get(npc.getIndex());
+        } else {
             Trace.damage("xp drop on untracked NPC {} (id={} idx={}) tick={}",
                     npc.getName(), npc.getId(), npc.getIndex(), client.getTickCount());
             predictor.reset();
@@ -172,45 +173,37 @@ public class DamageHandler {
             enemy.setCurrentHealth(bossHealth); // re-synchronize the health
         }
 
-        List<SkillPrediction> predictions = new ArrayList<>();
-        Predictor.Properties lastProps = null;
+        int attackStyle = client.getVarpValue(VarPlayerID.COM_MODE);
+        int weapon = playerComposition.getEquipmentId(KitType.WEAPON);
 
-        for (Map.Entry<Skill, Integer> drop : drops.entrySet()) {
-            Skill skill = drop.getKey();
-            int xp = drop.getValue();
-            Predictor.Properties props = buildProperties(skill, npc, weapon, attackStyle, enemy);
+        boolean isDefensiveCast = attackStyle == 3;
+        boolean isPoweredStaff = POWERED_STAVES.contains(weapon);
+        boolean isChinchompa = CHINCHOMPAS.contains(weapon);
+        boolean isScythe = SCYTHES.contains(weapon);
+        double scaling = enemy.getModifier();
+        Predictor.Properties props = new Predictor.Properties(skill,
+                isDefensiveCast, isPoweredStaff,
+                npc, scaling, enemy.getDamageMultiplier());
 
-            if ((skill == Skill.RANGED || skill == Skill.MAGIC) && attackStyle == 3) {
-                // Defensive cast: ignore in order to not double hit, but insert
-                // the drop into the tree so the fraction is still tracked.
-                Trace.damage("xp drop {} on {} tick={} (defensive cast, tracking only)",
-                        xp, npc.getName(), client.getTickCount());
-                predictor.insertInto(xp, props);
-                continue;
-            }
-
-            int damage = config.experimentalHitPrediction()
-                    ? predictor.treePredict2(xp, props)
-                    : predictor.treePredict(xp, props);
-
-            Trace.damage("{} xp drop {} -> predicted {} damage on {} tick={} (hp={}, queued={}, calibrated={})",
-                    skill.getName(), xp, damage, npc.getName(), client.getTickCount(),
-                    enemy.currentHealth, enemy.getQueuedDamage(), predictor.isAccurate(skill));
-
-            predictions.add(new SkillPrediction(damage,
-                    predictor.isAccurate(skill),
-                    Predictor.computePrecise(1, props)));
-            lastProps = props;
+        if ((skill == Skill.RANGED || skill == Skill.MAGIC) && isDefensiveCast) {
+            // Ignore in order to not double hit, insert the drop into
+            // the tree in order to track the fraction
+            Trace.damage("xp drop {} on {} tick={} (defensive cast, tracking only)",
+                    xp, npc.getName(), client.getTickCount());
+            predictor.insertInto(xp, props);
+            return;
         }
 
-        if (predictions.isEmpty()) {
-            return; // every drop was defensive-cast bookkeeping
+        int damage;
+        if (config.experimentalHitPrediction()) {
+            damage = predictor.treePredict2(xp, props);
+        } else {
+            damage = predictor.treePredict(xp, props);
         }
-
-        int damage = chooseHit(predictions);
-        Trace.damage("batch -> predicted {} damage on {} tick={} (hp={}, queued={})",
-                damage, npc.getName(), client.getTickCount(),
-                enemy.currentHealth, enemy.getQueuedDamage());
+        Trace.damage("xp drop {} -> predicted {} damage on {} tick={} (hp={}, queued={}, calibrated={})",
+                xp, damage, npc.getName(), client.getTickCount(),
+                enemy.currentHealth, enemy.getQueuedDamage(),
+                predictor.isAccurate(skill));
 
         if (MULTI_HIT_WEAPONS.contains(weapon)) {
             // Reset on multihit weapons as we can't tell the exact hits
@@ -219,69 +212,16 @@ public class DamageHandler {
         }
 
         assert (damage >= 0);
-        if (CHINCHOMPAS.contains(weapon) || SCYTHES.contains(weapon)) {
+        if (isChinchompa || isScythe) {
             // Multi-target weapons: total damage is split across nearby NPCs
             // by the per-target hitsplats themselves; we route through
             // handleAoe so death prediction fires only when the summed
             // damage wipes the whole clump. Individual targets are then
             // updated by HitsplatApplied → enemy.hit(amount) as usual.
-            handleAoe(lastProps, damage);
+            handleAoe(props, damage);
         } else {
-            sendDamage(npc, damage);
+            sendDamage(player, damage);
         }
-    }
-
-    /** One skill's prediction for a single hit, combined by {@link #chooseHit}. */
-    public static final class SkillPrediction {
-        /** Damage predicted by this skill's tree. */
-        public final int damage;
-        /** Whether this skill's tree has resolved its xp fraction. */
-        public final boolean calibrated;
-        /** Xp awarded per point of damage; higher means a narrower bracket. */
-        public final int xpPerDamage;
-
-        public SkillPrediction(int damage, boolean calibrated, int xpPerDamage) {
-            this.damage = damage;
-            this.calibrated = calibrated;
-            this.xpPerDamage = xpPerDamage;
-        }
-    }
-
-    /**
-     * Picks the damage to apply from the per-skill predictions for one hit.
-     *
-     * <p>A calibrated tree is authoritative - once its xp fraction is pinned the
-     * hit isn't ambiguous - so the lowest calibrated prediction is trusted;
-     * if several agree, that's the safest choice. When nothing is calibrated the
-     * prediction of the skill awarding the most xp per damage is used, because
-     * that skill has the narrowest damage bracket and is therefore the most
-     * accurate estimate available.</p>
-     *
-     * @param predictions per-skill predictions for the same hit; must not be empty
-     */
-    public static int chooseHit(List<SkillPrediction> predictions) {
-        Integer calibrated = null;
-        int mostPrecise = 0;
-        int bestRate = Integer.MIN_VALUE;
-        for (SkillPrediction prediction : predictions) {
-            if (prediction.calibrated) {
-                calibrated = calibrated == null
-                        ? prediction.damage
-                        : Math.min(calibrated, prediction.damage);
-            }
-            if (prediction.xpPerDamage > bestRate) {
-                bestRate = prediction.xpPerDamage;
-                mostPrecise = prediction.damage;
-            }
-        }
-        return calibrated != null ? calibrated : mostPrecise;
-    }
-
-    private Predictor.Properties buildProperties(Skill skill, NPC npc, int weapon, int attackStyle, Enemy enemy) {
-        return new Predictor.Properties(skill,
-                attackStyle == 3,
-                POWERED_STAVES.contains(weapon),
-                npc, enemy.getModifier(), enemy.getDamageMultiplier());
     }
 
     private void handleAoe(Predictor.Properties properties, int damage) {
@@ -311,10 +251,12 @@ public class DamageHandler {
         }
     }
 
-    private void sendDamage(NPC npc, int damage) {
+    private void sendDamage(Player player, int damage) {
         if (damage <= 0) {
             return;
         }
+
+        NPC npc = (NPC) player.getInteracting();
 
         final int npcIndex = npc.getIndex();
         final EntityDamaged entityDamaged = new EntityDamaged(npcIndex, damage);
@@ -334,46 +276,7 @@ public class DamageHandler {
     private void preProcessXpDrop(Skill skill, int xp) {
         int diff = xp - previousXps.getOrDefault(skill, 0);
         previousXps.put(skill, xp);
-        enqueueXpDrop(skill, diff);
-    }
-
-    /**
-     * Captures an xp drop for the current tick. Drops for the same target and
-     * skill are summed so the batch can be predicted as one value.
-     */
-    private void enqueueXpDrop(Skill skill, int xp) {
-        if (xp == 0 || !validSkills.contains(skill)) {
-            return;
-        }
-        pendingXp.merge(skill, xp, Integer::sum);
-    }
-
-    /**
-     * Processes the xp drops collected during the previous tick as a single
-     * batch per target/skill.
-     */
-    @Subscribe
-    public void onGameTick(GameTick tick) {
-        if (pendingXp.isEmpty()) {
-            return;
-        }
-        Map<Skill, Integer> drops = new EnumMap<>(pendingXp);
-        pendingXp.clear();
-
-        // The drops happened during the tick that just ended, so this is the
-        // target / weapon / style that produced them.
-        Player player = client.getLocalPlayer();
-        if (player == null) {
-            return;
-        }
-        Actor entity = player.getInteracting();
-        if (!(entity instanceof NPC)) {
-            return;
-        }
-        NPC npc = (NPC) entity;
-        int weapon = player.getPlayerComposition().getEquipmentId(KitType.WEAPON);
-        int attackStyle = client.getVarpValue(VarPlayerID.COM_MODE);
-        processXpBatch(drops, npc, weapon, attackStyle);
+        processXpDrop(skill, diff);
     }
 
     /**
@@ -415,7 +318,7 @@ public class DamageHandler {
     @Subscribe
     public void onFakeXpDrop(FakeXpDrop xpDrop) {
         //TODO hopefully this works. I don't have 200m in magic to find out.
-        enqueueXpDrop(xpDrop.getSkill(), xpDrop.getXp());
+        processXpDrop(xpDrop.getSkill(), xpDrop.getXp());
     }
 
     /**
