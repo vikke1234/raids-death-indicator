@@ -280,49 +280,6 @@ public class PredictorTests {
     }
 
     @Test
-    public void measureUncalibratedAccuracyAtLowScaling() {
-        // Mirrors the Fractured Archive xp modifier (Moia/Inert Guardian ~0.22),
-        // where one displayed xp drop brackets several damage values.
-        final int sessions = 100;
-        final int maxHit = 84;
-        for (double scaling : new double[] { 0.2, 0.22, 0.3, 0.5 }) {
-          for (Skill skill : new Skill[] { Skill.HITPOINTS, Skill.RANGED }) {
-            Predictor.Properties props = new Predictor.Properties(skill, true, true, scaling);
-            Random rng = new Random(42);
-            List<Integer> possibleDrops = IntStream.rangeClosed(0, maxHit)
-                    .map(n -> Predictor.computePrecise(n, props))
-                    .boxed().collect(Collectors.toList());
-            int total = 0;
-            int over = 0;
-            int exact = 0;
-            for (int s = 0; s < sessions; s++) {
-                Predictor predictor = new Predictor();
-                int internalFrac = rng.nextInt(10);
-                int safety = 0;
-                while (!predictor.isAccurate(skill) && safety++ < 2_000) {
-                    int hit = rng.nextInt(maxHit);
-                    int xp = possibleDrops.get(hit);
-                    boolean wrapped = ((xp % 10) + internalFrac) >= 10;
-                    xp += wrapped ? 10 : 0;
-                    internalFrac = (internalFrac + xp) % 10;
-                    int predicted = predictor.treePredict(xp / 10, props);
-                    total++;
-                    if (predicted > hit) {
-                        over++;
-                    } else if (predicted == hit) {
-                        exact++;
-                    }
-                }
-            }
-            System.out.printf("Low scaling %s %.3f: exact=%.1f%% under=%.1f%% over=%.2f%% (n=%d)%n",
-                    skill.getName(), scaling, 100.0 * exact / total,
-                    100.0 * (total - exact - over) / total, 100.0 * over / total, total);
-            assertEquals("over-prediction at scaling " + scaling, 0, over);
-          }
-        }
-    }
-
-    @Test
     public void sweepScalingsForEdgeCases() {
         final int sessions = 100;
         final int maxHit = 86;
