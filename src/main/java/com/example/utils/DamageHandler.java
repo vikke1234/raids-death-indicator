@@ -189,10 +189,9 @@ public class DamageHandler {
                 continue;
             }
 
-            int[] bracket = config.experimentalHitPrediction()
-                    ? predictor.treePredict2Bracket(xp, props)
-                    : predictor.treePredictBracket(xp, props);
-            int damage = bracket[0]; // lo is the safe prediction
+            int damage = config.experimentalHitPrediction()
+                    ? predictor.treePredict2(xp, props)
+                    : predictor.treePredict(xp, props);
 
             Trace.damage("{} xp drop {} -> predicted {} damage on {} tick={} (hp={}, queued={}, calibrated={})",
                     skill.getName(), xp, damage, npc.getName(), client.getTickCount(),
@@ -200,8 +199,7 @@ public class DamageHandler {
 
             predictions.add(new SkillPrediction(damage,
                     predictor.isAccurate(skill),
-                    Predictor.computePrecise(1, props),
-                    bracket[0], bracket[1]));
+                    Predictor.computePrecise(1, props)));
             lastProps = props;
         }
 
@@ -235,23 +233,17 @@ public class DamageHandler {
 
     /** One skill's prediction for a single hit, combined by {@link #chooseHit}. */
     public static final class SkillPrediction {
-        /** Damage predicted by this skill's tree (the safe lower bound). */
+        /** Damage predicted by this skill's tree. */
         public final int damage;
         /** Whether this skill's tree has resolved its xp fraction. */
         public final boolean calibrated;
         /** Xp awarded per point of damage; higher means a narrower bracket. */
         public final int xpPerDamage;
-        /** Lowest damage consistent with the drop and the tree's carries. */
-        public final int lo;
-        /** Highest damage consistent with the drop and the tree's carries. */
-        public final int hi;
 
-        public SkillPrediction(int damage, boolean calibrated, int xpPerDamage, int lo, int hi) {
+        public SkillPrediction(int damage, boolean calibrated, int xpPerDamage) {
             this.damage = damage;
             this.calibrated = calibrated;
             this.xpPerDamage = xpPerDamage;
-            this.lo = lo;
-            this.hi = hi;
         }
     }
 
@@ -260,10 +252,10 @@ public class DamageHandler {
      *
      * <p>A calibrated tree is authoritative - once its xp fraction is pinned the
      * hit isn't ambiguous - so the lowest calibrated prediction is trusted;
-     * if several agree, that's the safest choice. When nothing is calibrated, the
-     * uncalibrated brackets are intersected: the lowest damage consistent with
-     * <em>all</em> streams is the safest estimate. If the intersection is empty
-     * (glitch), fall back to the narrowest single bracket.</p>
+     * if several agree, that's the safest choice. When nothing is calibrated the
+     * prediction of the skill awarding the most xp per damage is used, because
+     * that skill has the narrowest damage bracket and is therefore the most
+     * accurate estimate available.</p>
      *
      * @param predictions per-skill predictions for the same hit; must not be empty
      */
@@ -271,41 +263,18 @@ public class DamageHandler {
         Integer calibrated = null;
         int mostPrecise = 0;
         int bestRate = Integer.MIN_VALUE;
-
-        int jointLo = 1;
-        int jointHi = Integer.MAX_VALUE;
-        int uncalibratedCount = 0;
-
         for (SkillPrediction prediction : predictions) {
             if (prediction.calibrated) {
                 calibrated = calibrated == null
                         ? prediction.damage
                         : Math.min(calibrated, prediction.damage);
-            } else {
-                uncalibratedCount++;
-                // Intersect this stream's bracket.
-                jointLo = Math.max(jointLo, prediction.lo);
-                jointHi = Math.min(jointHi, prediction.hi);
             }
             if (prediction.xpPerDamage > bestRate) {
                 bestRate = prediction.xpPerDamage;
                 mostPrecise = prediction.damage;
             }
         }
-
-        if (calibrated != null) {
-            return calibrated;
-        }
-
-        if (uncalibratedCount >= 2 && jointLo <= jointHi) {
-            // All uncalibrated streams agree on at least one damage; pick the
-            // lowest, which is safe (never over-predicts the real hit).
-            return jointLo;
-        }
-
-        // No useful intersection (glitch, or only one stream): fall back to
-        // the single narrowest bracket.
-        return mostPrecise;
+        return calibrated != null ? calibrated : mostPrecise;
     }
 
     private Predictor.Properties buildProperties(Skill skill, NPC npc, int weapon, int attackStyle, Enemy enemy) {
