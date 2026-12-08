@@ -50,7 +50,7 @@ public class Moia extends TfaEnemy {
     private double modifier = 0.2;
 
     @Override
-    public void syncFromClient(Client client) {
+    public synchronized void syncFromClient(Client client) {
         scaledHealth = scaleHealth(baseHealth, getPartySize(client));
         currentHealth = scaledHealth;
         queuedDamage = 0;

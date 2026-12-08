@@ -89,7 +89,7 @@ public abstract class Enemy implements IEnemy {
      * once the enemy has spawned. Invoked with the local client right after
      * construction; no-op by default.
      */
-    public void syncFromClient(Client client) {
+    public synchronized void syncFromClient(Client client) {
     }
 
     public synchronized void setCurrentHealth(int hp) {

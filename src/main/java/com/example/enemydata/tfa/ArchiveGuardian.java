@@ -70,7 +70,7 @@ public class ArchiveGuardian extends TfaEnemy {
     }
 
     @Override
-    public void syncFromClient(Client client) {
+    public synchronized void syncFromClient(Client client) {
         loadMaxHealth(client);
         shieldHealth = shieldMax;
         trueHealth = trueMaxHealth;

@@ -37,7 +37,7 @@ public class InertGuardian extends TfaEnemy {
      * party varbits are only populated once the encounter starts.
      */
     @Override
-    public void syncFromClient(Client client) {
+    public synchronized void syncFromClient(Client client) {
         scaledHealth = scaleHealth(baseHealth, getPartySize(client));
         currentHealth = scaledHealth;
         queuedDamage = 0;
