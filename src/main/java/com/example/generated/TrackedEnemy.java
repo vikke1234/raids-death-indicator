@@ -23,7 +23,7 @@ public enum TrackedEnemy {
     ELIDINIS_WARDEN("elidinis_warden", "Elidini's Warden", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, true, new int[]{11753, 11754}),
     ELIDINIS_WARDEN761("elidinis_warden761", "Elidini's Warden (Phase 3)", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, true, new int[]{11761}),
     GREAT_MUTTADILE("great_muttadile", "Great Muttadile", Raid.COX, TrackingMode.HIGHLIGHT, false, new int[]{7561, 7563}),
-    INERT_GUARDIAN("inert_guardian", "Inert Guardian", Raid.TFA, TrackingMode.HIGHLIGHT_AND_HIDE, false, new int[]{16661, 16662}),
+    INERT_GUARDIAN("inert_guardian", "Inert Guardian", Raid.TFA, TrackingMode.HIGHLIGHT, false, new int[]{16661, 16662}),
     KEPHRI("kephri", "Kephri", Raid.TOA, TrackingMode.HIGHLIGHT, true, new int[]{11719}),
     KEPHRI721("kephri721", "Kephri (Enrage)", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, true, new int[]{11721}),
     LIZARDMAN_SHAMAN("lizardman_shaman", "Lizardman Shaman", Raid.COX, TrackingMode.HIGHLIGHT, false, new int[]{7573, 7574}),

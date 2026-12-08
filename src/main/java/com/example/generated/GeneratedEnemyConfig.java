@@ -200,7 +200,7 @@ public interface GeneratedEnemyConfig extends AkkhaPredictorConfig {
             section = enemySectionTfa
     )
     default TrackingMode enemyInertGuardianMode() {
-        return TrackingMode.HIGHLIGHT_AND_HIDE;
+        return TrackingMode.HIGHLIGHT;
     }
 
     @ConfigItem(

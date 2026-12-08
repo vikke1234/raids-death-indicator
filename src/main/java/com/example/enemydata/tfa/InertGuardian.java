@@ -18,7 +18,7 @@ import net.runelite.api.gameval.VarbitID;
  * </p>
  */
 @Tracked(name = "Inert Guardian", npcIds = { NpcID.TFA_GUARDIAN_BATTERY_INACTIVE,
-        NpcID.TFA_GUARDIAN_BATTERY_ACTIVE }, raid = Raid.TFA, defaultMode = TrackingMode.HIGHLIGHT_AND_HIDE)
+        NpcID.TFA_GUARDIAN_BATTERY_ACTIVE }, raid = Raid.TFA, defaultMode = TrackingMode.HIGHLIGHT)
 public class InertGuardian extends TfaEnemy {
     public static final int INACTIVE = NpcID.TFA_GUARDIAN_BATTERY_INACTIVE;
     public static final int ACTIVE = NpcID.TFA_GUARDIAN_BATTERY_ACTIVE;
@@ -70,4 +70,3 @@ public class InertGuardian extends TfaEnemy {
         return (oldId == ACTIVE || oldId == INACTIVE) && newId == DESTROYED;
     }
 }
-
