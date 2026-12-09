@@ -373,8 +373,8 @@ public final class EnemyConfigProcessor extends AbstractProcessor {
             out.println("        return new " + CONTEXT + "(false, invocation, partySize, 0, 0, pathLevel, 0, null);");
             out.println("    }");
             out.println();
-            out.println("    public static " + CONTEXT + " tfa(Client client) {");
-            out.println("        return new " + CONTEXT + "(false, 0, 0, 0, 0, 0, 0, client);");
+            out.println("    public static " + CONTEXT + " tfa(int partySize) {");
+            out.println("        return new " + CONTEXT + "(false, 0, partySize, 0, 0, 0, 0, null);");
             out.println("    }");
             out.println();
             out.println("    public static " + CONTEXT + " misc(Client client) {");

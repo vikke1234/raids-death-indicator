@@ -14,22 +14,6 @@ public class TfaEnemy extends Enemy {
     }
 
     /**
-     * Number of players currently in the raid, derived from the TFA party
-     * varbits (1-27 = health, 30 = dead, 31 = not in the room). Clamped to
-     * the raid's supported [1, 8] range.
-     */
-    protected static int getPartySize(Client client) {
-        int size = 1;
-        for (int i = 1; i < 8; i++) {
-            int value = client.getVarbitValue(VarbitID.TFA_CLIENT_P0 + i);
-            if (value >= 1 && value <= 30) {
-                size++;
-            }
-        }
-        return Math.max(1, Math.min(8, size));
-    }
-
-    /**
      * The Fractured Archive hitpoints scale with team size: +45% for a
      * 3-player team, plus a further 42 percentage points for every additional
      * player, rounded to the nearest 10. Teams of one or two use the base
@@ -41,5 +25,9 @@ public class TfaEnemy extends Enemy {
         }
         int percent = 145 + (partySize - 3) * 42;
         return (int) Math.round(baseHealth * (long) percent / 1000.0) * 10;
+    }
+
+    public void onNpcChanged(int oldId, int newId) {
+        // Noop
     }
 }

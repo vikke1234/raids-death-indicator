@@ -33,8 +33,8 @@ public final class EnemySpawnContext {
         return new EnemySpawnContext(false, invocation, partySize, 0, 0, pathLevel, 0, null);
     }
 
-    public static EnemySpawnContext tfa(Client client) {
-        return new EnemySpawnContext(false, 0, 0, 0, 0, 0, 0, client);
+    public static EnemySpawnContext tfa(int partySize) {
+        return new EnemySpawnContext(false, 0, partySize, 0, 0, 0, 0, null);
     }
 
     public static EnemySpawnContext misc(Client client) {

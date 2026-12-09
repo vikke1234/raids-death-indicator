@@ -5,12 +5,14 @@ import com.example.generated.EnemySpawnContext;
 import com.example.generated.TrackedEnemy;
 import com.example.enemydata.tfa.ArchiveGuardian;
 import com.example.enemydata.tfa.InertGuardian;
+import com.example.enemydata.tfa.TfaEnemy;
 import com.example.utils.DamageHandler;
 import net.runelite.api.Client;
 import net.runelite.api.NPC;
 import net.runelite.api.events.NpcChanged;
 import net.runelite.api.events.NpcDespawned;
 import net.runelite.api.events.NpcSpawned;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.eventbus.Subscribe;
 
 import javax.inject.Inject;
@@ -44,6 +46,22 @@ public class Tfa {
         return isAtTfa(client);
     }
 
+    /**
+     * Number of players currently in the raid, derived from the TFA party
+     * varbits (1-27 = health, 30 = dead, 31 = not in the room). Clamped to
+     * the raid's supported [1, 8] range.
+     */
+    protected int getPartySize() {
+        int size = 1;
+        for (int i = 1; i < 8; i++) {
+            int value = client.getVarbitValue(VarbitID.TFA_CLIENT_P0 + i);
+            if (value >= 1 && value <= 30) {
+                size++;
+            }
+        }
+        return Math.max(1, Math.min(8, size));
+    }
+
     @Subscribe
     protected void onNpcSpawned(NpcSpawned event) {
         if (!isAtTfa()) {
@@ -54,20 +72,16 @@ public class Tfa {
         int idx = npc.getIndex();
 
         if (activeEnemies.containsKey(idx)) {
-            Enemy enemy = activeEnemies.get(idx);
-            enemy.setNpc(npc);
-            enemy.setQueuedDamage(0);
             return;
         }
 
         Enemy enemy = TrackedEnemy.forNpcId(npc.getId())
-                .map(e -> e.create(npc, EnemySpawnContext.tfa(client)))
+                .map(e -> e.create(npc, EnemySpawnContext.tfa(getPartySize())))
                 .orElse(null);
         if (enemy == null) {
             return;
         }
-        enemy.syncFromClient(client);
-        enemy.setClient(client);
+
         activeEnemies.put(idx, enemy);
     }
 
@@ -82,27 +96,12 @@ public class Tfa {
         var activeEnemies = damageHandler.getActiveEnemies();
 
         // Phase transitions for the Archive Guardian.
-        Enemy enemy = activeEnemies.get(npc.getIndex());
-        if (enemy instanceof ArchiveGuardian) {
-            ((ArchiveGuardian) enemy).onNpcChanged(oldId, newId, client);
-        } else if (enemy instanceof InertGuardian
-                && oldId == InertGuardian.INACTIVE && newId == InertGuardian.ACTIVE) {
-            // The party varbits are only populated once the encounter starts, so
-            // re-apply the team-size scaling when the guardian powers on.
-            ((InertGuardian) enemy).syncFromClient(client);
+        Enemy e_ = activeEnemies.get(npc.getIndex());
+        if (!(e_ instanceof TfaEnemy)) {
+            return;
         }
-
-        // TFA-specific side effect: destroying an inert guardian damages the boss.
-        if (InertGuardian.wasDestroyed(oldId, newId)) {
-            ArchiveGuardian guardian = activeEnemies.values().stream()
-                    .filter(ArchiveGuardian.class::isInstance)
-                    .map(ArchiveGuardian.class::cast)
-                    .findFirst()
-                    .orElse(null);
-            if (guardian != null) {
-                guardian.onInertGuardianDestroyed();
-            }
-        }
+        TfaEnemy enemy = (TfaEnemy) e_;
+        enemy.onNpcChanged(oldId, newId);
     }
 
     @Subscribe

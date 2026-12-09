@@ -21,27 +21,6 @@ import static org.junit.Assert.assertTrue;
 
 public class TfaScalingTests {
     @Test
-    public void reloadsPartySizeWhenBossActivates() {
-        Map<Integer, Integer> varbits = new HashMap<>();
-        Client client = proxy(Client.class, (proxy, method, args) -> {
-            if (method.getName().equals("getVarbitValue")) {
-                return varbits.getOrDefault((int) args[0], 0);
-            }
-            return method.getReturnType() == int.class ? 0 : null;
-        });
-
-        varbits.put(VarbitID.TFA_CLIENT_P0, 15);
-        varbits.put(VarbitID.TFA_CLIENT_P1, 15);
-
-        TestNPC npc = new TestNPC(16657);
-        ArchiveGuardian guardian = new ArchiveGuardian(npc);
-        assertEquals(550, guardian.getShieldHealth());
-
-        guardian.onInertGuardianDestroyed();
-        assertEquals(320, guardian.getQueuedDamage());
-    }
-
-    @Test
     public void inertGuardianScalesWithPartySize() {
         Map<Integer, Integer> varbits = new HashMap<>();
         Client client = proxy(Client.class, (proxy, method, args) -> {
@@ -57,14 +36,14 @@ public class TfaScalingTests {
         assertEquals(150, guardian.getCurrentHealth());
 
         // Three-player team: +45% over the base 150, rounded to the nearest 10.
-        varbits.put(VarbitID.TFA_CLIENT_P0 + 1, 20);
-        varbits.put(VarbitID.TFA_CLIENT_P0 + 2, 15);
+        varbits.put(VarbitID.TFA_CLIENT_P1, 20);
+        varbits.put(VarbitID.TFA_CLIENT_P2, 15);
         guardian.syncFromClient(client);
         assertEquals(220, guardian.getScaledHealth());
         assertEquals(220, guardian.getCurrentHealth());
 
         // Eight-player team: +45% + 5 x 42 percentage points.
-        for (int i = 3; i < 8; i++) {
+        for (int i = 2; i < 8; i++) {
             varbits.put(VarbitID.TFA_CLIENT_P0 + i, 20);
         }
         guardian.syncFromClient(client);

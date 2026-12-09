@@ -106,8 +106,8 @@ public abstract class Enemy implements IEnemy {
 
     /**
      * Sets currentHealth directly, bypassing any subclass override.
-     * Used by subclasses whose setCurrentHealth override would create
-     * a reentrancy cycle (e.g. ArchiveGuardian).
+     * Used by subclasses (ArchiveGuardian) to sync display HP without
+     * triggering reentrancy through their own setCurrentHealth.
      */
     protected final synchronized void writeCurrentHealth(int hp) {
         currentHealth = hp;
