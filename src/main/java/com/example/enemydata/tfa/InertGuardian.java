@@ -38,10 +38,10 @@ public class InertGuardian extends TfaEnemy {
      */
     @Override
     public synchronized void syncFromClient(Client client) {
-        scaledHealth = scaleHealth(baseHealth, getPartySize(client));
-        currentHealth = scaledHealth;
-        queuedDamage = 0;
-        shouldDraw = false;
+        setScaledHealth(scaleHealth(baseHealth, getPartySize(client)));
+        setCurrentHealth(getScaledHealth());
+        setQueuedDamage(0);
+        setShouldDraw(false);
         // Read practice/normal mode from varbit
         int mode = client.getVarbitValue(VarbitID.TFA_PREFERRED_MODE);
         modifier = (mode == 1) ? 0.2 : 1.0;

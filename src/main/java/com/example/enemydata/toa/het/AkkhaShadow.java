@@ -21,12 +21,12 @@ public class AkkhaShadow extends ToaEnemy {
                 70, 100, 140, 30,
                 115, 30,
                 60, 120, 120);
-        if (scaledHealth > 100)
+        if (getScaledHealth() > 100)
         {
-            final int roundTo = scaledHealth > 300 ? 10 : 5;
+            final int roundTo = getScaledHealth() > 300 ? 10 : 5;
             // Shadow does not work like akkha, it uses the rounded health in the xp modifier
-            scaledHealth = ((scaledHealth + (roundTo / 2)) / roundTo) * roundTo;
-            currentHealth = scaledHealth;
+            setScaledHealth(((getScaledHealth() + (roundTo / 2)) / roundTo) * roundTo);
+            setCurrentHealth(getScaledHealth());
         }
         hideOnDeath = false;
     }
@@ -34,11 +34,11 @@ public class AkkhaShadow extends ToaEnemy {
     @Override
     public void fixupStats(int invo, int partySize, int pathLevel) {
         super.fixupStats(invo, partySize, pathLevel);
-        if (scaledHealth > 100)
+        if (getScaledHealth() > 100)
         {
-            final int roundTo = scaledHealth > 300 ? 10 : 5;
-            scaledHealth = ((scaledHealth + (roundTo / 2)) / roundTo) * roundTo;
-            currentHealth = scaledHealth;
+            final int roundTo = getScaledHealth() > 300 ? 10 : 5;
+            setScaledHealth(((getScaledHealth() + (roundTo / 2)) / roundTo) * roundTo);
+            setCurrentHealth(getScaledHealth());
         }
     }
 

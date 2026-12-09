@@ -24,14 +24,14 @@ public class CoxScalingTests {
     public void testMysticScaling() {
         TestNPC npc = new TestNPC(NpcID.RAIDS_SKELETONMYSTIC_A);
         SkeletalMystic mystic = new SkeletalMystic(npc, true, 3, 126, 99, 0);
-        assertEquals(480, mystic.scaledHealth);
+        assertEquals(480, mystic.getScaledHealth());
     }
 
     @Test
     public void testMystic100Scaling() {
         TestNPC npc = new TestNPC(NpcID.RAIDS_SKELETONMYSTIC_A);
         SkeletalMystic mystic = new SkeletalMystic(npc, false, 100, 126, 99, 0);
-        assertEquals(8160, mystic.scaledHealth);
+        assertEquals(8160, mystic.getScaledHealth());
         // Verify the scaled levels + unscaled offensive bonuses match the
         // DPS calc's expected Mystic 100-scale values. Magic isn't tracked
         // in Enemy (no field), so it isn't asserted here.
@@ -66,14 +66,14 @@ public class CoxScalingTests {
     public void testShaman2plus50Scaling() {
         TestNPC npc = new TestNPC(NpcID.LIZARDMAN_CAVE_SHAMAN_1);
         LizardmanShaman shaman = new LizardmanShaman(npc, false, 52, 126, 99, 0);
-        assertEquals(5130, shaman.scaledHealth);
+        assertEquals(5130, shaman.getScaledHealth());
     }
 
     @Test
     public void testShaman100Scaling() {
         TestNPC npc = new TestNPC(NpcID.LIZARDMAN_CAVE_SHAMAN_1);
         LizardmanShaman shaman = new LizardmanShaman(npc, false, 100, 126, 99, 0);
-        assertEquals(9690, shaman.scaledHealth);
+        assertEquals(9690, shaman.getScaledHealth());
         // Verify scaled levels + unscaled bonuses match the DPS calc's
         // expected Shaman 100-scale values.
         assertEquals(340, readProtectedInt(shaman, "attack"));
@@ -90,10 +90,10 @@ public class CoxScalingTests {
     public void testVanguardSoloHp() {
         TestNPC npc = new TestNPC(NpcID.RAIDS_VANGUARD_MELEE);
         com.example.enemydata.cox.Vanguard regular = new com.example.enemydata.cox.Vanguard(npc, false, 1, 126, 99, 0);
-        assertEquals(180, regular.scaledHealth);
+        assertEquals(180, regular.getScaledHealth());
 
         com.example.enemydata.cox.Vanguard cm = new com.example.enemydata.cox.Vanguard(npc, true, 1, 126, 99, 0);
-        assertEquals(270, cm.scaledHealth);
+        assertEquals(270, cm.getScaledHealth());
     }
 
     /**
@@ -194,7 +194,7 @@ public class CoxScalingTests {
 
         int exact = 0, under = 0, over = 0;
         int totalDamage = 0;
-        System.out.printf("Vasa CM solo simulation (scaling=%.3f, hp=%d)%n", scaling, vasa.scaledHealth);
+        System.out.printf("Vasa CM solo simulation (scaling=%.3f, hp=%d)%n", scaling, vasa.getScaledHealth());
         System.out.printf("%-4s %-7s %-5s %-9s %-5s%n", "#", "actual", "xp", "predicted", "");
 
         for (int i = 0; i < totalHits; i++) {

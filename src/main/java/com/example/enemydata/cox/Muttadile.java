@@ -22,25 +22,25 @@ public abstract class Muttadile extends CoxEnemy {
 
     @Override
     public synchronized boolean queueDamage(int damage) {
-        int hpBefore = currentHealth - queuedDamage;
+        int hpBefore = getCurrentHealth() - getQueuedDamage();
         boolean willDie = super.queueDamage(damage);
-        int hpAfter = currentHealth - queuedDamage;
+        int hpAfter = getCurrentHealth() - getQueuedDamage();
 
         if (willDie) {
-            shouldDraw = true;
-        } else if (hpBefore * 2 > scaledHealth && hpAfter * 2 <= scaledHealth) {
+            setShouldDraw(true);
+        } else if (hpBefore * 2 > getScaledHealth() && hpAfter * 2 <= getScaledHealth()) {
             halfHpFlagged = true;
-            shouldDraw = true;
+            setShouldDraw(true);
         }
-        return shouldDraw;
+        return isShouldDraw();
     }
 
     @Override
     public synchronized int hit(int damage) {
         int hp = super.hit(damage);
-        if (halfHpFlagged && hp * 2 <= scaledHealth) {
+        if (halfHpFlagged && hp * 2 <= getScaledHealth()) {
             halfHpFlagged = false;
-            shouldDraw = false;
+            setShouldDraw(false);
         }
         return hp;
     }

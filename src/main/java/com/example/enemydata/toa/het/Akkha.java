@@ -35,7 +35,7 @@ public class Akkha extends ToaEnemy {
                 60, 120, 120);
         canPhase = false;
         // scale to nearest 10, leave scaled health as is, xp modifier is computed using the "real" hp
-        currentHealth = (int) (Math.round(scaledHealth / 10.0) * 10);
+        setCurrentHealth((int) (Math.round(getScaledHealth() / 10.0) * 10));
         hideOnDeath = false;
     }
 
@@ -43,20 +43,20 @@ public class Akkha extends ToaEnemy {
     public synchronized boolean queueDamage(int damage) {
         super.queueDamage(damage);
 
-        final int maxHealth = (int) (Math.round(scaledHealth / 10.0) * 10);
+        final int maxHealth = (int) (Math.round(getScaledHealth() / 10.0) * 10);
         final int phaseHealth = maxHealth / 5;
         // compute what the threshold for the next phase is
-        final int nextPhase = (currentHealth / phaseHealth) * phaseHealth;
+        final int nextPhase = (getCurrentHealth() / phaseHealth) * phaseHealth;
         // This causes her to be highlighted a few hits post shadow, can't fix due to veng being able to overkill too
-        shouldDraw = currentHealth != nextPhase && (currentHealth - queuedDamage) <= nextPhase;
-        Trace.akkha("Akkha: hp={} queued={} nextPhase={} draw={}", currentHealth, queuedDamage, nextPhase, shouldDraw);
-        return shouldDraw;
+        setShouldDraw(getCurrentHealth() != nextPhase && (getCurrentHealth() - getQueuedDamage()) <= nextPhase);
+        Trace.akkha("Akkha: hp={} queued={} nextPhase={} draw={}", getCurrentHealth(), getQueuedDamage(), nextPhase, isShouldDraw());
+        return isShouldDraw();
     }
 
     @Override
     public void fixupStats(int invo, int partySize, int pathLevel) {
         super.fixupStats(invo, partySize, pathLevel);
-        currentHealth = (int) (Math.round(scaledHealth / 10.0) * 10);
+        setCurrentHealth((int) (Math.round(getScaledHealth() / 10.0) * 10));
     }
 
     /**

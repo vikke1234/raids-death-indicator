@@ -12,21 +12,26 @@ import java.util.Set;
 
 @Slf4j
 public abstract class Enemy implements IEnemy {
-    public static final Set<Integer> blacklist = Set.of(NpcID.TOA_KEPHRI_SHIELD_SCARAB, NpcID.TOA_ZEBAK_JUG, NpcID.TOA_ZEBAK_JUG_ROLLING);
+    public static final Set<Integer> blacklist = Set.of(NpcID.TOA_KEPHRI_SHIELD_SCARAB, NpcID.TOA_ZEBAK_JUG,
+            NpcID.TOA_ZEBAK_JUG_ROLLING);
 
     @Getter(onMethod_ = { @Synchronized })
     @Setter(onMethod_ = { @Synchronized })
-    public int queuedDamage;
-    public boolean shouldDraw;
+    private int queuedDamage;
+    @Getter(onMethod_ = { @Synchronized })
+    @Setter(onMethod_ = { @Synchronized })
+    private boolean shouldDraw;
     @Getter(onMethod_ = { @Synchronized })
     protected boolean hideOnDeath;
 
     public final int baseHealth;
-    // TODO: this may require some rework, akkha for example computes the xp modifier before rounding hp
+    // TODO: this may require some rework, akkha for example computes the xp
+    // modifier before rounding hp
     @Getter(onMethod_ = { @Synchronized })
-    public int scaledHealth;
+    @Setter(onMethod_ = { @Synchronized })
+    private int scaledHealth;
     @Getter(onMethod_ = { @Synchronized })
-    public int currentHealth;
+    private int currentHealth;
 
     protected int attack;
     protected int str;
@@ -38,7 +43,8 @@ public abstract class Enemy implements IEnemy {
     protected int defCrush;
 
     /**
-     * Damage multiplier for a given enemy. Examples for these are {@link} NightmareTotem
+     * Damage multiplier for a given enemy. Examples for these are
+     * {@link} NightmareTotem
      * and Ice Demon (TODO).
      *
      * Defaults to 1.
@@ -96,6 +102,15 @@ public abstract class Enemy implements IEnemy {
         if (hp >= 0) {
             currentHealth = hp;
         }
+    }
+
+    /**
+     * Sets currentHealth directly, bypassing any subclass override.
+     * Used by subclasses whose setCurrentHealth override would create
+     * a reentrancy cycle (e.g. ArchiveGuardian).
+     */
+    protected final synchronized void writeCurrentHealth(int hp) {
+        currentHealth = hp;
     }
 
     public synchronized int hit(int damage) {
