@@ -3,6 +3,7 @@ package com.example.utils;
 import com.example.generated.GeneratedEnemyConfig;
 import com.example.enemydata.Enemy;
 import com.example.events.EntityDamaged;
+import com.example.events.NpcDied;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.gameval.ItemID;
@@ -12,6 +13,7 @@ import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.kit.KitType;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.party.PartyMember;
 import net.runelite.client.party.PartyService;
@@ -40,6 +42,9 @@ public class DamageHandler {
 
     @Inject
     ClientThread clientThread;
+
+    @Inject
+    private EventBus eventBus;
 
     @Inject
     private PartyService party;
@@ -364,7 +369,10 @@ public class DamageHandler {
                             enemy.getCurrentHealth());
                     break;
                 default:
-                    enemy.hit(amount);
+                    boolean wasAlive = enemy.getCurrentHealth() > 0;
+                    if (enemy.hit(amount) <= 0 && wasAlive) {
+                        eventBus.post(new NpcDied(enemy));
+                    }
                     Trace.damage("HIT  {} on {}(idx={} id={}) tick={} type={} mine={} others={} fade={} (hp now {}, queued now {})",
                             amount, npc.getName(), npc.getIndex(), npc.getId(),
                             tick, type, mine, others, disappearsOn,
@@ -377,6 +385,17 @@ public class DamageHandler {
      * Some enemies signal death by changing NPC id rather than despawning.
      * When that happens, apply the same hide/remove logic as a normal death.
      */
+    /**
+     * Lets every active enemy react to a tracked enemy's death, see
+     * {@link Enemy#onNpcDied(Enemy)}.
+     */
+    @Subscribe
+    public void onNpcDied(NpcDied event) {
+        for (Enemy enemy : activeEnemies.values()) {
+            enemy.onNpcDied(event.getEnemy());
+        }
+    }
+
     @Subscribe
     public void onNpcChanged(NpcChanged event) {
         NPC npc = event.getNpc();

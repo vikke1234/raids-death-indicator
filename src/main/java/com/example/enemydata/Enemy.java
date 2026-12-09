@@ -90,14 +90,6 @@ public abstract class Enemy implements IEnemy {
         this.regenCycle = 0;
     }
 
-    /**
-     * Re-derives client-owned state (for example team-size hitpoint scaling)
-     * once the enemy has spawned. Invoked with the local client right after
-     * construction; no-op by default.
-     */
-    public synchronized void syncFromClient(Client client) {
-    }
-
     public synchronized void setCurrentHealth(int hp) {
         if (hp >= 0) {
             currentHealth = hp;
@@ -106,8 +98,8 @@ public abstract class Enemy implements IEnemy {
 
     /**
      * Sets currentHealth directly, bypassing any subclass override.
-     * Used by subclasses whose setCurrentHealth override would create
-     * a reentrancy cycle (e.g. ArchiveGuardian).
+     * Used by subclasses (ArchiveGuardian) to sync display HP without
+     * triggering reentrancy through their own setCurrentHealth.
      */
     protected final synchronized void writeCurrentHealth(int hp) {
         currentHealth = hp;
@@ -123,6 +115,13 @@ public abstract class Enemy implements IEnemy {
             shouldDraw = false;
         }
         return currentHealth;
+    }
+
+    /**
+     * Called on every active enemy when a tracked enemy dies (including this
+     * one). Override to react to another enemy's death. Default: noop.
+     */
+    public void onNpcDied(Enemy died) {
     }
 
     public synchronized int heal(int amount) {

@@ -13,7 +13,7 @@ public enum TrackedEnemy {
     AKKHA("akkha", "Akkha", Raid.TOA, TrackingMode.HIGHLIGHT, true, new int[]{11789, 11790, 11791, 11792, 11793, 11794, 11795, 11796}),
     AKKHA_SHADOW("akkha_shadow", "Akkha Shadow", Raid.TOA, TrackingMode.HIGHLIGHT, false, new int[]{11797}),
     ARCANE("arcane", "Arcane Guardian", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, false, new int[]{11726}),
-    ARCHIVE_GUARDIAN("archive_guardian", "Archive Guardian", Raid.TFA, TrackingMode.HIGHLIGHT, false, new int[]{16657, 16659, 16660}),
+    ARCHIVE_GUARDIAN("archive_guardian", "Archive Guardian", Raid.TFA, TrackingMode.HIGHLIGHT, true, new int[]{16659, 16660}),
     BABA("baba", "Baba", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, true, new int[]{11778, 11779, 11780}),
     BABOON("baboon", "Baboon", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, false, new int[]{11781}),
     BOULDER("boulder", "Boulder", Raid.TOA, TrackingMode.HIGHLIGHT_AND_HIDE, false, new int[]{11782, 11783}),
@@ -131,7 +131,7 @@ public enum TrackedEnemy {
             case AKKHA: return new com.example.enemydata.toa.het.Akkha(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case AKKHA_SHADOW: return new com.example.enemydata.toa.het.AkkhaShadow(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case ARCANE: return new com.example.enemydata.toa.scabaras.Arcane(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
-            case ARCHIVE_GUARDIAN: return new com.example.enemydata.tfa.ArchiveGuardian(npc);
+            case ARCHIVE_GUARDIAN: return new com.example.enemydata.tfa.ArchiveGuardian(npc, ctx.partySize);
             case BABA: return new com.example.enemydata.toa.ampken.Baba(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case BABOON: return new com.example.enemydata.toa.ampken.Baboon(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case BOULDER: return new com.example.enemydata.toa.ampken.Boulder(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
@@ -141,12 +141,12 @@ public enum TrackedEnemy {
             case ELIDINIS_WARDEN: return new com.example.enemydata.toa.wardens.ElidinisWarden(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case ELIDINIS_WARDEN761: return new com.example.enemydata.toa.wardens.ElidinisWarden761(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case GREAT_MUTTADILE: return new com.example.enemydata.cox.GreatMuttadile(npc, ctx.isCm, ctx.partySize, ctx.maxCombat, ctx.maxHp, ctx.raidTick);
-            case INERT_GUARDIAN: return new com.example.enemydata.tfa.InertGuardian(npc);
+            case INERT_GUARDIAN: return new com.example.enemydata.tfa.InertGuardian(npc, ctx.partySize);
             case KEPHRI: return new com.example.enemydata.toa.scabaras.Kephri(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case KEPHRI721: return new com.example.enemydata.toa.scabaras.Kephri721(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
             case LIZARDMAN_SHAMAN: return new com.example.enemydata.cox.LizardmanShaman(npc, ctx.isCm, ctx.partySize, ctx.maxCombat, ctx.maxHp, ctx.raidTick);
             case MAGE: return new com.example.enemydata.toa.ampken.Mage(npc, ctx.invocation, ctx.partySize, ctx.pathLevel);
-            case MOIA: return new com.example.enemydata.tfa.Moia(npc);
+            case MOIA: return new com.example.enemydata.tfa.Moia(npc, ctx.partySize);
             case NIGHTMARE_HUSK_MAGE: return new com.example.enemydata.misc.nightmare.NightmareHuskMage(npc);
             case NIGHTMARE_HUSK_RANGED: return new com.example.enemydata.misc.nightmare.NightmareHuskRanged(npc);
             case NIGHTMARE_PARASITE: return new com.example.enemydata.misc.nightmare.NightmareParasite(npc);
