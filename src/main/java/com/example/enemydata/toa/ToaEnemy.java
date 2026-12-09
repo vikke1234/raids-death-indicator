@@ -45,17 +45,17 @@ public class ToaEnemy extends Enemy {
         assert((invocation % 5) == 0);
 
         this.isPuzzle = isPuzzle;
-        this.shouldDraw = false;
+        setShouldDraw(false);
         this.hideOnDeath = true;
-        this.queuedDamage = 0;
+        setQueuedDamage(0);
 
         if (pathLevel >= 0) {
             this.invocation = invocation;
             this.partySize = partySize;
             this.pathLevel = pathLevel;
-            this.scaledHealth = getScaledHealth(invocation, partySize,
-                    pathLevel, baseHealth, isPuzzle);
-            this.currentHealth = this.scaledHealth;
+            setScaledHealth(getScaledHealth(invocation, partySize,
+                    pathLevel, baseHealth, isPuzzle));
+            setCurrentHealth(getScaledHealth());
         }
 
     }
@@ -90,7 +90,7 @@ public class ToaEnemy extends Enemy {
         this.invocation = invocation;
         this.partySize = partySize;
         this.pathLevel = pathLevel;
-        scaledHealth = getScaledHealth(invocation, partySize, pathLevel, baseHealth, isPuzzle);
-        currentHealth = scaledHealth;
+        setScaledHealth(getScaledHealth(invocation, partySize, pathLevel, baseHealth, isPuzzle));
+        setCurrentHealth(getScaledHealth());
     }
 }

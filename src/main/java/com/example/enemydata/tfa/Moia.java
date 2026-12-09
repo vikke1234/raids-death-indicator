@@ -51,10 +51,10 @@ public class Moia extends TfaEnemy {
 
     @Override
     public synchronized void syncFromClient(Client client) {
-        scaledHealth = scaleHealth(baseHealth, getPartySize(client));
-        currentHealth = scaledHealth;
-        queuedDamage = 0;
-        shouldDraw = false;
+        setScaledHealth(scaleHealth(baseHealth, getPartySize(client)));
+        setCurrentHealth(getScaledHealth());
+        setQueuedDamage(0);
+        setShouldDraw(false);
         phaseFlagged = false;
         int mode = client.getVarbitValue(VarbitID.TFA_PREFERRED_MODE);
         modifier = (mode == 1) ? 0.2 : 1.0;
@@ -62,20 +62,20 @@ public class Moia extends TfaEnemy {
 
     /** True once Moia's real hitpoints are at or below 34% of maximum. */
     public synchronized boolean isFinalPhase() {
-        return belowPhase(currentHealth);
+        return belowPhase(getCurrentHealth());
     }
 
     @Override
     public synchronized boolean queueDamage(int damage) {
-        int hpBefore = currentHealth - queuedDamage;
+        int hpBefore = getCurrentHealth() - getQueuedDamage();
         super.queueDamage(damage); // sets shouldDraw when the hit is lethal
-        int hpAfter = currentHealth - queuedDamage;
+        int hpAfter = getCurrentHealth() - getQueuedDamage();
 
         if (!phaseFlagged && !belowPhase(hpBefore) && belowPhase(hpAfter)) {
             phaseFlagged = true;
-            shouldDraw = true;
+            setShouldDraw(true);
         }
-        return shouldDraw;
+        return isShouldDraw();
     }
 
     @Override
@@ -83,13 +83,13 @@ public class Moia extends TfaEnemy {
         int hp = super.hit(damage);
         if (phaseFlagged && belowPhase(hp)) {
             phaseFlagged = false;
-            shouldDraw = false;
+            setShouldDraw(false);
         }
         return hp;
     }
 
     private boolean belowPhase(int hp) {
-        return scaledHealth > 0
-                && (long) hp * 100 <= (long) scaledHealth * PHASE_HEALTH_PERCENT;
+        return getScaledHealth() > 0
+                && (long) hp * 100 <= (long) getScaledHealth() * PHASE_HEALTH_PERCENT;
     }
 }

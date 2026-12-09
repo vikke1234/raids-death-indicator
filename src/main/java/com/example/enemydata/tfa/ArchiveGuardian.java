@@ -142,7 +142,7 @@ public class ArchiveGuardian extends TfaEnemy {
     @Override
     public synchronized boolean queueDamage(int damage) {
         boolean lethal = super.queueDamage(damage);
-        if (shielded && shieldHealth > 0 && queuedDamage >= shieldHealth) {
+        if (shielded && shieldHealth > 0 && getQueuedDamage() >= shieldHealth) {
             shieldBreakPending = true;
         }
         // A shield break is not a death, so never hide the boss for it.
@@ -151,7 +151,7 @@ public class ArchiveGuardian extends TfaEnemy {
 
     @Override
     public synchronized int hit(int damage) {
-        queuedDamage = Math.max(0, queuedDamage - damage);
+        setQueuedDamage(Math.max(0, getQueuedDamage() - damage));
 
         if (shielded) {
             int absorbed = Math.min(shieldHealth, damage);
@@ -164,11 +164,11 @@ public class ArchiveGuardian extends TfaEnemy {
         if (shielded && shieldHealth <= 0) {
             shieldBreakPending = true;
         }
-        if (queuedDamage == 0) {
-            shouldDraw = false;
+        if (getQueuedDamage() == 0) {
+            setShouldDraw(false);
         }
         resetHealthState();
-        return currentHealth;
+        return getCurrentHealth();
     }
 
     @Override
@@ -178,9 +178,9 @@ public class ArchiveGuardian extends TfaEnemy {
         } else {
             trueHealth = Math.min(trueHealth + amount, trueMaxHealth);
         }
-        shouldDraw = false;
+        setShouldDraw(false);
         resetHealthState();
-        return currentHealth;
+        return getCurrentHealth();
     }
 
     @Override
@@ -243,14 +243,14 @@ public class ArchiveGuardian extends TfaEnemy {
     }
 
     private void resetHealthState() {
-        scaledHealth = shielded ? shieldMax : trueMaxHealth;
-        currentHealth = shielded ? shieldHealth : trueHealth;
+        setScaledHealth(shielded ? shieldMax : trueMaxHealth);
+        writeCurrentHealth(shielded ? shieldHealth : trueHealth);
     }
 
     private void clearPrediction() {
         shieldBreakPending = false;
-        queuedDamage = 0;
-        shouldDraw = false;
+        setQueuedDamage(0);
+        setShouldDraw(false);
     }
 
     private static int ceilPercent(int value, int percent) {

@@ -23,16 +23,16 @@ public class Kephri extends ToaEnemy {
                 150, 0, 0, 80,
                 0, 0,
                 60, 300, 100);
-        scaledHealth = (int) (Math.round(scaledHealth / 10.0) * 10);
-        currentHealth = scaledHealth;
+        setScaledHealth((int) (Math.round(getScaledHealth() / 10.0) * 10));
+        setCurrentHealth(getScaledHealth());
         hideOnDeath = false;
     }
 
     @Override
     public void fixupStats(int invo, int partySize, int pathLevel) {
         super.fixupStats(invo, partySize, pathLevel);
-        scaledHealth = (int) (Math.round(scaledHealth / 10.0) * 10);
-        currentHealth = scaledHealth;
+        setScaledHealth((int) (Math.round(getScaledHealth() / 10.0) * 10));
+        setCurrentHealth(getScaledHealth());
     }
 
     /**

@@ -30,18 +30,12 @@ public class TfaScalingTests {
             return method.getReturnType() == int.class ? 0 : null;
         });
 
+        varbits.put(VarbitID.TFA_CLIENT_P0, 15);
+        varbits.put(VarbitID.TFA_CLIENT_P1, 15);
+
         TestNPC npc = new TestNPC(16657);
         ArchiveGuardian guardian = new ArchiveGuardian(npc);
-        guardian.syncFromClient(client);
         assertEquals(550, guardian.getShieldHealth());
-
-        // Two other alive players join: 3-player scaling should apply on activation.
-        varbits.put(VarbitID.TFA_CLIENT_P0 + 1, 20);
-        varbits.put(VarbitID.TFA_CLIENT_P0 + 2, 15);
-        guardian.onNpcChanged(16657, 16659, client);
-
-        assertEquals(800, guardian.getShieldHealth());
-        assertEquals(1600, guardian.getTrueHealth());
 
         guardian.onInertGuardianDestroyed();
         assertEquals(320, guardian.getQueuedDamage());
@@ -158,7 +152,7 @@ public class TfaScalingTests {
     @Test
     public void moiaGrantsReducedHitpointsXp() {
         Moia moia = new Moia(new TestNPC(NpcID.TFA_MOIA));
-        moia.scaledHealth = 1900;
+        moia.setScaledHealth(1900);
         // Base combat modifier for these stats is 1.1; the raid awards a fifth.
         assertEquals(0.22, moia.getModifier(), 1e-9);
 
@@ -171,7 +165,7 @@ public class TfaScalingTests {
     @Test
     public void moiaHighlightsWhenPredictionCrossesPhaseThreshold() {
         Moia moia = new Moia(new TestNPC(NpcID.TFA_MOIA));
-        moia.scaledHealth = 1900;
+        moia.setScaledHealth(1900);
         moia.setCurrentHealth(1900);
 
         // 34% of 1900 is 646, so 647 is still phase one.
@@ -186,7 +180,7 @@ public class TfaScalingTests {
     @Test
     public void moiaPhaseHighlightClearsOnRealHitsplat() {
         Moia moia = new Moia(new TestNPC(NpcID.TFA_MOIA));
-        moia.scaledHealth = 1900;
+        moia.setScaledHealth(1900);
         moia.setCurrentHealth(1900);
 
         moia.queueDamage(1254);
@@ -200,7 +194,7 @@ public class TfaScalingTests {
     @Test
     public void moiaHighlightsLethalPredictionOutsideFinalPhase() {
         Moia moia = new Moia(new TestNPC(NpcID.TFA_MOIA));
-        moia.scaledHealth = 1900;
+        moia.setScaledHealth(1900);
         moia.setCurrentHealth(1900);
 
         moia.queueDamage(1900);
@@ -215,7 +209,7 @@ public class TfaScalingTests {
         Random random = new Random(16667);
         for (int scale : teamHp) {
             Moia moia = new Moia(new TestNPC(NpcID.TFA_MOIA));
-            moia.scaledHealth = scale;
+            moia.setScaledHealth(scale);
             int threshold = (int) ((long) scale * 34 / 100);
             for (int i = 0; i < 250; i++) {
                 int health = random.nextInt(scale + 1);

@@ -202,7 +202,7 @@ public class DamageHandler {
         }
         Trace.damage("xp drop {} -> predicted {} damage on {} tick={} (hp={}, queued={}, calibrated={})",
                 xp, damage, npc.getName(), client.getTickCount(),
-                enemy.currentHealth, enemy.getQueuedDamage(),
+                enemy.getCurrentHealth(), enemy.getQueuedDamage(),
                 predictor.isAccurate(skill));
 
         if (MULTI_HIT_WEAPONS.contains(weapon)) {

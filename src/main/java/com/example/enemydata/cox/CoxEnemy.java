@@ -33,8 +33,8 @@ public class CoxEnemy extends Enemy {
         this.stalled = false;
         this.raidTick = raidTick;
 
-        this.scaledHealth = this.getScaledHealth(baseHealth, maxCombat, partySize);
-        this.currentHealth = scaledHealth;
+        setScaledHealth(getScaledHealth(baseHealth, maxCombat, partySize));
+        setCurrentHealth(getScaledHealth());
         int scaledDef = getScaledDefence(def, partySize, maxHp);
         this.def = scaledDef;
         int scaledMelee = getScaledOffence(melee, partySize, maxHp);
