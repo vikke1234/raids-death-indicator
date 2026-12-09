@@ -47,7 +47,8 @@ tasks.register('generateEnemySources', JavaCompile) {
 			+ configurations.annotationProcessor
 	options.generatedSourceOutputDirectory.set(file('src/main/java'))
 	options.compilerArgs.add('-proc:only')
-	options.release = 11
+	// Run on the project toolchain: Lombok 1.18.30 crashes on newer JDKs (e.g. 25).
+	javaCompiler = javaToolchains.compilerFor(java.toolchain)
 	doFirst {
 		delete trackedGeneratedDir
 	}
