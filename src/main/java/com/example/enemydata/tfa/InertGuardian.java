@@ -22,7 +22,8 @@ import net.runelite.api.gameval.VarbitID;
         npcIds = { NpcID.TFA_GUARDIAN_BATTERY_INACTIVE,
                 NpcID.TFA_GUARDIAN_BATTERY_ACTIVE },
         raid = Raid.TFA,
-        defaultMode = TrackingMode.HIGHLIGHT
+        defaultMode = TrackingMode.HIGHLIGHT,
+        key = "wall_guardian_2"
 )
 public class InertGuardian extends TfaEnemy {
     public static final int INACTIVE = NpcID.TFA_GUARDIAN_BATTERY_INACTIVE;
