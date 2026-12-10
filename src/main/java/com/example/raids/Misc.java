@@ -88,8 +88,13 @@ public class Misc {
         int idx = npc.getIndex();
         int id = npc.getId();
 
+        int oldId = event.getOld().getId();
         if (isTotem(id)) {
-            activeEnemies.replace(idx, new NightmareTotem(npc, client));
+            activeEnemies.put(idx, new NightmareTotem(npc, client));
+        } else if (isTotem(oldId)) {
+            // DORMANT/READY -> CHARGED: the totem is done, stop tracking it
+            // so its HP overlay doesn't linger.
+            activeEnemies.remove(idx);
         }
 
         // Abyssal Sire — phase transitions
